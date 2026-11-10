@@ -1,0 +1,1154 @@
+[
+ {
+  "slot": 0,
+  "cell": "A11",
+  "label": "TRJ1 On",
+  "file": "New.130"
+ },
+ {
+  "slot": 1,
+  "cell": "A12",
+  "label": "TRJ2 Off",
+  "file": "TDE.3"
+ },
+ {
+  "slot": 2,
+  "cell": "A13",
+  "label": "TRJ3 On",
+  "file": "TDE.8"
+ },
+ {
+  "slot": 3,
+  "cell": "A14",
+  "label": "TRJ4 Off",
+  "file": "TDE.4"
+ },
+ {
+  "slot": 4,
+  "cell": "A15",
+  "label": "TRJ5 On",
+  "file": "New.107"
+ },
+ {
+  "slot": 5,
+  "cell": "A16",
+  "label": "Snake In",
+  "file": "New.129"
+ },
+ {
+  "slot": 6,
+  "cell": "A17",
+  "label": "Ping Pong",
+  "file": "New.116"
+ },
+ {
+  "slot": 7,
+  "cell": "A18",
+  "label": "TRJ Wipe",
+  "file": "wipe.28"
+ },
+ {
+  "slot": 8,
+  "cell": "A21",
+  "label": "Take off,eh?",
+  "file": "New.104"
+ },
+ {
+  "slot": 9,
+  "cell": "A22",
+  "label": "Kicked Puppy",
+  "file": "New.105"
+ },
+ {
+  "slot": 10,
+  "cell": "A23",
+  "label": "Bounce",
+  "file": "New.103"
+ },
+ {
+  "slot": 11,
+  "cell": "A24",
+  "label": "TMB1 On",
+  "file": "TDE.5"
+ },
+ {
+  "slot": 12,
+  "cell": "A25",
+  "label": "TMB2 Off",
+  "file": "TDE.1"
+ },
+ {
+  "slot": 13,
+  "cell": "A26",
+  "label": "TMB3 On",
+  "file": "TDE.6"
+ },
+ {
+  "slot": 14,
+  "cell": "A27",
+  "label": "TRJ Swap On",
+  "file": "TRANS.2"
+ },
+ {
+  "slot": 15,
+  "cell": "A28",
+  "label": "TRJ Swap Off",
+  "file": "TRANS.1"
+ },
+ {
+  "slot": 16,
+  "cell": "A31",
+  "label": "Soft 40",
+  "file": "Soft40"
+ },
+ {
+  "slot": 17,
+  "cell": "A32",
+  "label": "Spiral 40",
+  "file": "Spiral40"
+ },
+ {
+  "slot": 18,
+  "cell": "A33",
+  "label": "NewTek 40!",
+  "file": "Forty"
+ },
+ {
+  "slot": 19,
+  "cell": "A34",
+  "label": "ClapBoard",
+  "file": "ClapBoard"
+ },
+ {
+  "slot": 20,
+  "cell": "A35",
+  "label": "Sine Matte",
+  "file": "MatteSine"
+ },
+ {
+  "slot": 21,
+  "cell": "A36",
+  "label": "Shatter",
+  "file": "Shatter"
+ },
+ {
+  "slot": 22,
+  "cell": "A37",
+  "label": "PeelFlyAway",
+  "file": "PeelAway"
+ },
+ {
+  "slot": 23,
+  "cell": "A38",
+  "label": "Cube",
+  "file": "Cube6"
+ },
+ {
+  "slot": 24,
+  "cell": "A41",
+  "label": "SmallBlocks",
+  "file": "BlocksSmall"
+ },
+ {
+  "slot": 25,
+  "cell": "A42",
+  "label": "Med Blocks",
+  "file": "BlocksMed"
+ },
+ {
+  "slot": 26,
+  "cell": "A43",
+  "label": "Drop Blocks",
+  "file": "BlocksFall"
+ },
+ {
+  "slot": 27,
+  "cell": "A44",
+  "label": "Van Gogh",
+  "file": "VanGogh"
+ },
+ {
+  "slot": 28,
+  "cell": "A45",
+  "label": "Spray Paint",
+  "file": "SprayPaint"
+ },
+ {
+  "slot": 29,
+  "cell": "A46",
+  "label": "Pour",
+  "file": "Pour"
+ },
+ {
+  "slot": 30,
+  "cell": "A47",
+  "label": "Drip",
+  "file": "Drip"
+ },
+ {
+  "slot": 31,
+  "cell": "A48",
+  "label": "Smooth Fade",
+  "file": "fade.2"
+ },
+ {
+  "slot": 32,
+  "cell": "B11",
+  "label": "Unsplit ~C",
+  "file": "SPLIT.4"
+ },
+ {
+  "slot": 33,
+  "cell": "B12",
+  "label": "Split ~L&R",
+  "file": "SPLIT.3"
+ },
+ {
+  "slot": 34,
+  "cell": "B13",
+  "label": "Slide Out V",
+  "file": "push.17"
+ },
+ {
+  "slot": 35,
+  "cell": "B14",
+  "label": "Slide In V",
+  "file": "PUSH.16"
+ },
+ {
+  "slot": 36,
+  "cell": "B15",
+  "label": "Unsqueeze ~R",
+  "file": "squz.1"
+ },
+ {
+  "slot": 37,
+  "cell": "B16",
+  "label": "Unsqueeze ~B",
+  "file": "squz.3"
+ },
+ {
+  "slot": 38,
+  "cell": "B17",
+  "label": "Squeeze ~B",
+  "file": "squz.4"
+ },
+ {
+  "slot": 39,
+  "cell": "B18",
+  "label": "Expand ~L&R",
+  "file": "SQUZ.22"
+ },
+ {
+  "slot": 40,
+  "cell": "B21",
+  "label": "Veg-O-Matic",
+  "file": "Veg-O-Matic"
+ },
+ {
+  "slot": 41,
+  "cell": "B22",
+  "label": "Slicer",
+  "file": "Slicer"
+ },
+ {
+  "slot": 42,
+  "cell": "B23",
+  "label": "Diag Blinds",
+  "file": "DiagBlinds"
+ },
+ {
+  "slot": 43,
+  "cell": "B24",
+  "label": "Wedges",
+  "file": "Wedge"
+ },
+ {
+  "slot": 44,
+  "cell": "B25",
+  "label": "ZigZags",
+  "file": "ZigZag"
+ },
+ {
+  "slot": 45,
+  "cell": "B26",
+  "label": "MatteSlats",
+  "file": "MatteSlats"
+ },
+ {
+  "slot": 46,
+  "cell": "B27",
+  "label": "Raster",
+  "file": "Raster"
+ },
+ {
+  "slot": 47,
+  "cell": "B28",
+  "label": "Scanner",
+  "file": "Scanner"
+ },
+ {
+  "slot": 48,
+  "cell": "B31",
+  "label": "Clouds",
+  "file": "Clouds"
+ },
+ {
+  "slot": 49,
+  "cell": "B32",
+  "label": "Fire",
+  "file": "Fire"
+ },
+ {
+  "slot": 50,
+  "cell": "B33",
+  "label": "SoftCirc In",
+  "file": "CircleIn"
+ },
+ {
+  "slot": 51,
+  "cell": "B34",
+  "label": "SoftCirc Out",
+  "file": "CircleOut"
+ },
+ {
+  "slot": 52,
+  "cell": "B35",
+  "label": "Heart",
+  "file": "Heart"
+ },
+ {
+  "slot": 53,
+  "cell": "B36",
+  "label": "Iris",
+  "file": "Iris"
+ },
+ {
+  "slot": 54,
+  "cell": "B37",
+  "label": "Spin Explode",
+  "file": "SpinExplode"
+ },
+ {
+  "slot": 55,
+  "cell": "B38",
+  "label": "HemiSpheres",
+  "file": "Join"
+ },
+ {
+  "slot": 56,
+  "cell": "B41",
+  "label": "Kiki Wave",
+  "file": "KikWave"
+ },
+ {
+  "slot": 57,
+  "cell": "B42",
+  "label": "Kiki Legs",
+  "file": "KikLegs"
+ },
+ {
+  "slot": 58,
+  "cell": "B43",
+  "label": "KikCartwheel",
+  "file": "KikWheel"
+ },
+ {
+  "slot": 59,
+  "cell": "B44",
+  "label": "Kiki Twirl",
+  "file": "KikTwirl"
+ },
+ {
+  "slot": 60,
+  "cell": "B45",
+  "label": "Kiki Peep",
+  "file": "KikPeep"
+ },
+ {
+  "slot": 61,
+  "cell": "B46",
+  "label": "Smoke Wisps",
+  "file": "Smoke"
+ },
+ {
+  "slot": 62,
+  "cell": "B47",
+  "label": "BrimStone",
+  "file": "BrimStone"
+ },
+ {
+  "slot": 63,
+  "cell": "B48",
+  "label": "Smooth Fade",
+  "file": "fade.2"
+ },
+ {
+  "slot": 64,
+  "cell": "C11",
+  "label": "Slats On V",
+  "file": "New.127"
+ },
+ {
+  "slot": 65,
+  "cell": "C12",
+  "label": "Slats Off V",
+  "file": "New.126"
+ },
+ {
+  "slot": 66,
+  "cell": "C13",
+  "label": "Slats On ~R",
+  "file": "New.137"
+ },
+ {
+  "slot": 67,
+  "cell": "C14",
+  "label": "Slats Off ~L",
+  "file": "New.136"
+ },
+ {
+  "slot": 68,
+  "cell": "C15",
+  "label": "Slats Off ~R",
+  "file": "BLIND.15"
+ },
+ {
+  "slot": 69,
+  "cell": "C16",
+  "label": "Slats On ~R",
+  "file": "BLIND.14"
+ },
+ {
+  "slot": 70,
+  "cell": "C17",
+  "label": "Roll3 On ~R",
+  "file": "New.121"
+ },
+ {
+  "slot": 71,
+  "cell": "C18",
+  "label": "TDE Whip On",
+  "file": "New.139"
+ },
+ {
+  "slot": 72,
+  "cell": "C21",
+  "label": "MatteCurtain",
+  "file": "MatteCurtain"
+ },
+ {
+  "slot": 73,
+  "cell": "C22",
+  "label": "TDE Blinds6",
+  "file": "BLIND.7"
+ },
+ {
+  "slot": 74,
+  "cell": "C23",
+  "label": "Thin V Slats",
+  "file": "Vslats30"
+ },
+ {
+  "slot": 75,
+  "cell": "C24",
+  "label": "Tiles",
+  "file": "Tiles"
+ },
+ {
+  "slot": 76,
+  "cell": "C25",
+  "label": "Squares",
+  "file": "Squares"
+ },
+ {
+  "slot": 77,
+  "cell": "C26",
+  "label": "Diamonds",
+  "file": "Diamonds"
+ },
+ {
+  "slot": 78,
+  "cell": "C27",
+  "label": "Squares Bord",
+  "file": "SquaresBord"
+ },
+ {
+  "slot": 79,
+  "cell": "C28",
+  "label": "DiamondsBord",
+  "file": "DiamondsBord"
+ },
+ {
+  "slot": 80,
+  "cell": "C31",
+  "label": "Ragged In",
+  "file": "RaggedIn"
+ },
+ {
+  "slot": 81,
+  "cell": "C32",
+  "label": "Ragged Out",
+  "file": "RaggedOut"
+ },
+ {
+  "slot": 82,
+  "cell": "C33",
+  "label": "Circle 2 In",
+  "file": "CircleIn2"
+ },
+ {
+  "slot": 83,
+  "cell": "C34",
+  "label": "Circle 2 Out",
+  "file": "CircleOut2"
+ },
+ {
+  "slot": 84,
+  "cell": "C35",
+  "label": "Clock",
+  "file": "Clock"
+ },
+ {
+  "slot": 85,
+  "cell": "C36",
+  "label": "Grind Up",
+  "file": "GrindUp"
+ },
+ {
+  "slot": 86,
+  "cell": "C37",
+  "label": "SkyLine",
+  "file": "SkyLine"
+ },
+ {
+  "slot": 87,
+  "cell": "C38",
+  "label": "Puzzle4",
+  "file": "Puzzle4"
+ },
+ {
+  "slot": 88,
+  "cell": "C41",
+  "label": "QB Pass",
+  "file": "QuarterBack"
+ },
+ {
+  "slot": 89,
+  "cell": "C42",
+  "label": "Pitcher",
+  "file": "Pitcher"
+ },
+ {
+  "slot": 90,
+  "cell": "C43",
+  "label": "Basket Pass",
+  "file": "Dribble"
+ },
+ {
+  "slot": 91,
+  "cell": "C44",
+  "label": "Tennis Serve",
+  "file": "Tennis"
+ },
+ {
+  "slot": 92,
+  "cell": "C45",
+  "label": "Golf Swing",
+  "file": "Golfer"
+ },
+ {
+  "slot": 93,
+  "cell": "C46",
+  "label": "WeightLifter",
+  "file": "Lifter"
+ },
+ {
+  "slot": 94,
+  "cell": "C47",
+  "label": "Mr. Clean",
+  "file": "Biceps"
+ },
+ {
+  "slot": 95,
+  "cell": "C48",
+  "label": "Smooth Fade",
+  "file": "fade.2"
+ },
+ {
+  "slot": 96,
+  "cell": "D11",
+  "label": "Wipe ~R",
+  "file": "WIPE.4"
+ },
+ {
+  "slot": 97,
+  "cell": "D12",
+  "label": "Wipe ~L",
+  "file": "WIPE.5"
+ },
+ {
+  "slot": 98,
+  "cell": "D13",
+  "label": "Wipe ~B",
+  "file": "WIPE.6"
+ },
+ {
+  "slot": 99,
+  "cell": "D14",
+  "label": "Wipe ~T",
+  "file": "WIPE.7"
+ },
+ {
+  "slot": 100,
+  "cell": "D15",
+  "label": "Pos Expand",
+  "file": "PosTDEon"
+ },
+ {
+  "slot": 101,
+  "cell": "D16",
+  "label": "Pos Shrink",
+  "file": "PosTDEoff"
+ },
+ {
+  "slot": 102,
+  "cell": "D17",
+  "label": "Pos Wipe In",
+  "file": "PosWipeOn"
+ },
+ {
+  "slot": 103,
+  "cell": "D18",
+  "label": "Pos Wipe Out",
+  "file": "PosWipeOff"
+ },
+ {
+  "slot": 104,
+  "cell": "D21",
+  "label": "Soft L~R",
+  "file": "SoftL-R"
+ },
+ {
+  "slot": 105,
+  "cell": "D22",
+  "label": "Soft R~L",
+  "file": "SoftR-L"
+ },
+ {
+  "slot": 106,
+  "cell": "D23",
+  "label": "Soft T~B",
+  "file": "SoftT-B"
+ },
+ {
+  "slot": 107,
+  "cell": "D24",
+  "label": "Soft B~T",
+  "file": "SoftB-T"
+ },
+ {
+  "slot": 108,
+  "cell": "D25",
+  "label": "Diag TL~BR",
+  "file": "DiagTL-BR"
+ },
+ {
+  "slot": 109,
+  "cell": "D26",
+  "label": "Diag BR~TL",
+  "file": "DiagBR-TL"
+ },
+ {
+  "slot": 110,
+  "cell": "D27",
+  "label": "Diag BL~TR",
+  "file": "DiagBL-TR"
+ },
+ {
+  "slot": 111,
+  "cell": "D28",
+  "label": "Diag TR~BL",
+  "file": "DiagTR-BL"
+ },
+ {
+  "slot": 112,
+  "cell": "D31",
+  "label": "Push ~B",
+  "file": "push.3"
+ },
+ {
+  "slot": 113,
+  "cell": "D32",
+  "label": "Pull ~T",
+  "file": "PUSH.8"
+ },
+ {
+  "slot": 114,
+  "cell": "D33",
+  "label": "Pull ~B",
+  "file": "push.4"
+ },
+ {
+  "slot": 115,
+  "cell": "D34",
+  "label": "Push ~T",
+  "file": "PUSH.7"
+ },
+ {
+  "slot": 116,
+  "cell": "D35",
+  "label": "Push ~BR",
+  "file": "push.9"
+ },
+ {
+  "slot": 117,
+  "cell": "D36",
+  "label": "Pull ~BR",
+  "file": "PUSH.10"
+ },
+ {
+  "slot": 118,
+  "cell": "D37",
+  "label": "Vacuum",
+  "file": "Vacuum"
+ },
+ {
+  "slot": 119,
+  "cell": "D38",
+  "label": "Spin Off",
+  "file": "SpinOff"
+ },
+ {
+  "slot": 120,
+  "cell": "D41",
+  "label": "Push ~R",
+  "file": "push.1"
+ },
+ {
+  "slot": 121,
+  "cell": "D42",
+  "label": "Push ~L",
+  "file": "PUSH.6"
+ },
+ {
+  "slot": 122,
+  "cell": "D43",
+  "label": "Pull ~R",
+  "file": "push.2"
+ },
+ {
+  "slot": 123,
+  "cell": "D44",
+  "label": "Pull ~L",
+  "file": "PUSH.5"
+ },
+ {
+  "slot": 124,
+  "cell": "D45",
+  "label": "Push.B ~R",
+  "file": "PUSH.13"
+ },
+ {
+  "slot": 125,
+  "cell": "D46",
+  "label": "Pull.B ~R",
+  "file": "push.20"
+ },
+ {
+  "slot": 126,
+  "cell": "D47",
+  "label": "Roll1 Off ~L",
+  "file": "New.144"
+ },
+ {
+  "slot": 127,
+  "cell": "D48",
+  "label": "Smooth Fade",
+  "file": "fade.2"
+ },
+ {
+  "slot": 128,
+  "cell": "E11",
+  "label": "Cross Wipe",
+  "file": "WIPE.14"
+ },
+ {
+  "slot": 129,
+  "cell": "E12",
+  "label": "Blinds Wipe2",
+  "file": "wipe.31"
+ },
+ {
+  "slot": 130,
+  "cell": "E13",
+  "label": "Wipe.B ~C",
+  "file": "New.115"
+ },
+ {
+  "slot": 131,
+  "cell": "E14",
+  "label": "Squeeze.B ~C",
+  "file": "New.101"
+ },
+ {
+  "slot": 132,
+  "cell": "E15",
+  "label": "Squeeze H",
+  "file": "PUSH.19"
+ },
+ {
+  "slot": 133,
+  "cell": "E16",
+  "label": "Unsqueeze H",
+  "file": "PUSH.18"
+ },
+ {
+  "slot": 134,
+  "cell": "E17",
+  "label": "Letterbox In",
+  "file": "New.150"
+ },
+ {
+  "slot": 135,
+  "cell": "E18",
+  "label": "TDE:Grow Up",
+  "file": "New.109"
+ },
+ {
+  "slot": 136,
+  "cell": "E21",
+  "label": "Tmb.BKG H",
+  "file": "squz.28"
+ },
+ {
+  "slot": 137,
+  "cell": "E22",
+  "label": "Tmb.BKG V",
+  "file": "squz.27"
+ },
+ {
+  "slot": 138,
+  "cell": "E23",
+  "label": "3Blinds ~BKG",
+  "file": "BLIND.5"
+ },
+ {
+  "slot": 139,
+  "cell": "E24",
+  "label": "Sqz.BKG ~C",
+  "file": "squz.26"
+ },
+ {
+  "slot": 140,
+  "cell": "E25",
+  "label": "Tmb.BKG ~C",
+  "file": "New.119"
+ },
+ {
+  "slot": 141,
+  "cell": "E26",
+  "label": "Sqz.TRLS ~C",
+  "file": "SQUZTR.17"
+ },
+ {
+  "slot": 142,
+  "cell": "E27",
+  "label": "Tmb.TRLS ~C",
+  "file": "TDETR.1"
+ },
+ {
+  "slot": 143,
+  "cell": "E28",
+  "label": "TRJ.TRLS Out",
+  "file": "TDETR.4"
+ },
+ {
+  "slot": 144,
+  "cell": "E31",
+  "label": "Implode",
+  "file": "Implode"
+ },
+ {
+  "slot": 145,
+  "cell": "E32",
+  "label": "Explode",
+  "file": "Explode"
+ },
+ {
+  "slot": 146,
+  "cell": "E33",
+  "label": "SoftSine L~R",
+  "file": "SoftSineL-R"
+ },
+ {
+  "slot": 147,
+  "cell": "E34",
+  "label": "Arrow",
+  "file": "Arrow"
+ },
+ {
+  "slot": 148,
+  "cell": "E35",
+  "label": "Fly In",
+  "file": "FlyIn"
+ },
+ {
+  "slot": 149,
+  "cell": "E36",
+  "label": "Fly Out",
+  "file": "FlyOut"
+ },
+ {
+  "slot": 150,
+  "cell": "E37",
+  "label": "Diag Points",
+  "file": "DiagPoints"
+ },
+ {
+  "slot": 151,
+  "cell": "E38",
+  "label": "Diamond",
+  "file": "Diamond"
+ },
+ {
+  "slot": 152,
+  "cell": "E41",
+  "label": "Wiper",
+  "file": "Wiper"
+ },
+ {
+  "slot": 153,
+  "cell": "E42",
+  "label": "Weave",
+  "file": "Weave"
+ },
+ {
+  "slot": 154,
+  "cell": "E43",
+  "label": "Puzzle",
+  "file": "Puzzle"
+ },
+ {
+  "slot": 155,
+  "cell": "E44",
+  "label": "Seismic Wave",
+  "file": "Seismic"
+ },
+ {
+  "slot": 156,
+  "cell": "E45",
+  "label": "Shuffle",
+  "file": "Shuffle"
+ },
+ {
+  "slot": 157,
+  "cell": "E46",
+  "label": "Spiral",
+  "file": "Spiral"
+ },
+ {
+  "slot": 158,
+  "cell": "E47",
+  "label": "PeelWhtBkg",
+  "file": "PeelWhtBkg"
+ },
+ {
+  "slot": 159,
+  "cell": "E48",
+  "label": "Smooth Fade",
+  "file": "fade.2"
+ },
+ {
+  "slot": 160,
+  "cell": "F11",
+  "label": "Brady Effect",
+  "file": "New.113"
+ },
+ {
+  "slot": 161,
+  "cell": "F12",
+  "label": "Tiles ~Inf.",
+  "file": "INFIN.1"
+ },
+ {
+  "slot": 162,
+  "cell": "F13",
+  "label": "Overshoot In",
+  "file": "TDE.13"
+ },
+ {
+  "slot": 163,
+  "cell": "F14",
+  "label": "Zoom Out",
+  "file": "ZOOM.1"
+ },
+ {
+  "slot": 164,
+  "cell": "F15",
+  "label": "Expand Out V",
+  "file": "TDE.12"
+ },
+ {
+  "slot": 165,
+  "cell": "F16",
+  "label": "Expand Out H",
+  "file": "TDE.11"
+ },
+ {
+  "slot": 166,
+  "cell": "F17",
+  "label": "Unstretch ~R",
+  "file": "New.110"
+ },
+ {
+  "slot": 167,
+  "cell": "F18",
+  "label": "Pour It In",
+  "file": "New.106"
+ },
+ {
+  "slot": 168,
+  "cell": "F21",
+  "label": "Inf Slide ~L",
+  "file": "infin.2"
+ },
+ {
+  "slot": 169,
+  "cell": "F22",
+  "label": "Mosaic Out",
+  "file": "mos.1"
+ },
+ {
+  "slot": 170,
+  "cell": "F23",
+  "label": "Mosaic WP ~R",
+  "file": "mos.3"
+ },
+ {
+  "slot": 171,
+  "cell": "F24",
+  "label": "Zoom.TRLS ",
+  "file": "NEW.161"
+ },
+ {
+  "slot": 172,
+  "cell": "F25",
+  "label": "Luma Fade 1",
+  "file": "New.132"
+ },
+ {
+  "slot": 173,
+  "cell": "F26",
+  "label": "Cross Fade 2",
+  "file": "New.140"
+ },
+ {
+  "slot": 174,
+  "cell": "F27",
+  "label": "Cross Fade 3",
+  "file": "FADE.1"
+ },
+ {
+  "slot": 175,
+  "cell": "F28",
+  "label": "Snow Fade",
+  "file": "New.160"
+ },
+ {
+  "slot": 176,
+  "cell": "F31",
+  "label": "Sqz FD Out",
+  "file": "TDEfd.1"
+ },
+ {
+  "slot": 177,
+  "cell": "F32",
+  "label": "Cbars Flip",
+  "file": "Cbars"
+ },
+ {
+  "slot": 178,
+  "cell": "F33",
+  "label": "CountDown",
+  "file": "CountDown"
+ },
+ {
+  "slot": 179,
+  "cell": "F34",
+  "label": "Old Film",
+  "file": "Film2"
+ },
+ {
+  "slot": 180,
+  "cell": "F35",
+  "label": "ChromaFX 1",
+  "file": "ChromaFX.1"
+ },
+ {
+  "slot": 181,
+  "cell": "F36",
+  "label": "ChromaFX 2",
+  "file": "ChromaFX.2"
+ },
+ {
+  "slot": 182,
+  "cell": "F37",
+  "label": "ChromaFX 3",
+  "file": "ChromaFX.3"
+ },
+ {
+  "slot": 183,
+  "cell": "F38",
+  "label": "ChromaFX 4",
+  "file": "ChromaFX.4"
+ },
+ {
+  "slot": 184,
+  "cell": "F41",
+  "label": "Transporter",
+  "file": "New.118"
+ },
+ {
+  "slot": 185,
+  "cell": "F42",
+  "label": "Decay Trails",
+  "file": "RECUR.1"
+ },
+ {
+  "slot": 186,
+  "cell": "F43",
+  "label": "Trail on WHT",
+  "file": "LKEC.1"
+ },
+ {
+  "slot": 187,
+  "cell": "F44",
+  "label": "Trail on BLK",
+  "file": "LKEC.2"
+ },
+ {
+  "slot": 188,
+  "cell": "F45",
+  "label": "SMPTE Bars",
+  "file": "Bars.1"
+ },
+ {
+  "slot": 189,
+  "cell": "F46",
+  "label": "Art Card",
+  "file": "ART.1"
+ },
+ {
+  "slot": 190,
+  "cell": "F47",
+  "label": "Take",
+  "file": "take.1"
+ },
+ {
+  "slot": 191,
+  "cell": "F48",
+  "label": "Smooth Fade",
+  "file": "fade.2"
+ }
+]

@@ -1,0 +1,37 @@
+32 effects in the log, calibration at 10.76 s
+trace: 15431 fields (6000..21430), 267 burst fields, 7716 output records
+calibration: M002 burst at field 6887 -> field = t * 59.94 + 6242.0
+sequence replay of the whole trace window: 7684/7716 frames exact
+cell  name               bus    sel   run    bytes     alone in sequence  status
+E11   Cross Wipe         1>2    5    49   509479     24/25       25/25  ok
+E12   Blinds Wipe2       1>2    5    50   530414     24/25       25/25  ok
+E13   Wipe.B ~C          1>2    5    55   332492     28/28       28/28  ok
+E14   Squeeze.B ~C       1>2    5    50   283351     23/25       25/25  ok
+E15   Squeeze H          1>2    5    36   251186     16/18       18/18  ok
+E16   Unsqueeze H        1>2    0    39   280664     16/20       20/20  ok
+E17   Letterbox In       1>2    5    50   300590     23/25       25/25  ok
+E18   TDE:Grow Up        1>2    5    50   301070     24/25       25/25  ok
+E21   Tmb.BKG H          1>2    0    52   307331     22/26       26/26  ok
+E22   Tmb.BKG V          1>2    0    52   328952     22/26       26/26  ok
+E23   3Blinds ~BKG       1>2    0    59   361943     26/30       30/30  ok
+E24   Sqz.BKG ~C         1>2    0    57   304591     25/29       29/29  ok
+E25   Tmb.BKG ~C         1>2    0    58   318253     25/29       29/29  ok
+E26   Sqz.TRLS ~C        1>2    0    56   352287     22/28       28/28  ok
+E27   Tmb.TRLS ~C        1>2   14    86   594632     43/43       43/43  ok
+E28   TRJ.TRLS Out       1>2   17    86   624901     43/43       43/43  ok
+E31   Implode            1>2   17    71   467557     36/36       36/36  ok
+E32   Explode            1>2    0    71   290808     25/35       35/35  ok
+E33   SoftSine L~R       1>2    0    87   272847     34/44       44/44  ok
+E34   Arrow              1>2    0   103   281841     35/52       52/52  ok
+E35   Fly In             1>2    0    95   239779     37/48       48/48  ok
+E36   Fly Out            1>2    0    94   231366     37/47       47/47  ok
+E37   Diag Points        1>2    0    73   237191     20/36       36/36  ok
+E38   Diamond            1>2    0    73   236121      5/36       36/36  ok
+E41   Wiper              1>2    0    91   558016     35/46       46/46  ok
+E42   Weave              1>2    0    83  1071510     31/42       42/42  ok
+E43   Puzzle             1>2    0    68   287417     24/34       34/34  ok
+E44   Seismic Wave       1>2    0    97   286674     39/49       49/49  ok
+E45   Shuffle            1>2    0    97   273335     38/48       48/48  ok
+E46   Spiral             1>2    0    63   374880     21/31       31/31  ok
+E47   PeelWhtBkg         1>2    0    97   273113     32/48       48/48  ok
+E48   Smooth Fade        1>2    0    39   407442     10/19       19/19  ok

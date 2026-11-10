@@ -1,0 +1,37 @@
+32 effects in the log
+cut script: fields 6517..6564 (reset estimated at 6518), 46751 bytes, in sequence 24/24, alone 24/24
+E11  ClapBoard Take           85 fields (window 260, lead -1, tail -174)   339597 bytes  in sequence 43/43     alone 43/43
+E12  Random Block Fade        61 fields (window 220, lead -2, tail -157)    92449 bytes  in sequence 31/31     alone 31/31
+E13  Blocky Wipe Right        61 fields (window 217, lead -1, tail -155)    78709 bytes  in sequence 31/31     alone 31/31
+E14  Blocky Wipe Down         61 fields (window 217, lead -1, tail -155)    71546 bytes  in sequence 31/31     alone 31/31
+E15  Raster                   91 fields (window 289, lead -1, tail -197)    62646 bytes  in sequence 46/46     alone 46/46
+E16  Scanner                  85 fields (window 279, lead -1, tail -193)    67713 bytes  in sequence 43/43     alone 43/43
+E17  Border Pointed Wipe      73 fields (window 240, lead -1, tail -166)   171143 bytes  in sequence 36/36     alone 36/36
+E18  Border Diamond Wipe      76 fields (window 231, lead -0, tail -155)   174794 bytes  in sequence 38/38     alone 29/38
+E21  Expand Right             36 fields (window 183, lead -1, tail -146)   401877 bytes  in sequence 18/18     alone 18/18
+E22  Expand Down              27 fields (window 170, lead -0, tail -143)   277978 bytes  in sequence 14/14     alone 14/14
+E23  Squeeze Down             31 fields (window 174, lead -0, tail -143)   263342 bytes  in sequence 16/16     alone 16/16
+E24  Expand Center            29 fields (window 175, lead -3, tail -143)   315995 bytes  in sequence 15/15     alone 15/15
+E25  Slide On From Center     32 fields (window 181, lead -0, tail -149)   439314 bytes  in sequence 16/16     alone 16/16
+E26  Slide Off To Center      36 fields (window 185, lead -0, tail -149)   422877 bytes  in sequence 18/18     alone 18/18
+E27  Split In                 36 fields (window 185, lead -0, tail -149)   436897 bytes  in sequence 18/18     alone 18/18
+E28  Split Out                36 fields (window 185, lead -0, tail -149)   407845 bytes  in sequence 18/18     alone 18/18
+E31  Push On Down             38 fields (window 190, lead -0, tail -152)   440956 bytes  in sequence 19/19     alone 19/19
+E32  Pull Off Down            38 fields (window 190, lead -0, tail -152)   423467 bytes  in sequence 19/19     alone 19/19
+E33  Push On Up               36 fields (window 190, lead -2, tail -152)   428258 bytes  in sequence 18/18     alone 18/18
+E34  Pull Off Up              38 fields (window 190, lead -0, tail -152)   408976 bytes  in sequence 19/19     alone 19/19
+E35  Push On Down Right       36 fields (window 190, lead -2, tail -152)   334760 bytes  in sequence 18/18     alone 18/18
+E36  Pull Off Down Right      38 fields (window 189, lead -0, tail -151)   326822 bytes  in sequence 19/19     alone 19/19
+E37  4 Corner Split In        73 fields (window 240, lead -2, tail -165)   443318 bytes  in sequence 37/37     alone 37/37
+E38  4 Corner Split Out       76 fields (window 246, lead -2, tail -168)   427544 bytes  in sequence 38/38     alone 38/38
+E41  Roll Slats On Right      51 fields (window 220, lead -2, tail -167)   693543 bytes  in sequence 26/26     alone 26/26
+E42  Slats Split On           50 fields (window 217, lead -0, tail -167)   855911 bytes  in sequence 25/25     alone 25/25
+E43  Slats Split Off          54 fields (window 220, lead -1, tail -165)   831477 bytes  in sequence 27/27     alone 27/27
+E44  Slats Stack On Right     52 fields (window 218, lead -0, tail -166)   884169 bytes  in sequence 26/26     alone 26/26
+E45  Slats Stack Off Left     52 fields (window 219, lead -1, tail -166)   852386 bytes  in sequence 26/26     alone 26/26
+E46  Slats Slip Off           29 fields (window 176, lead -1, tail -146)   329062 bytes  in sequence 15/15     alone 15/15
+E47  Slats Slip On            33 fields (window 177, lead -0, tail -144)   367409 bytes  in sequence 16/16     alone 16/16
+E48  Smooth Fade              37 fields (window 194, lead -1, tail -156)    49981 bytes  in sequence 18/18     alone 18/18
+trace ends abruptly (EOFError): the run was stopped; the last partial field is dropped
+trace: fields 5400..24396 (18997), 33 markers for 33 cells; sequence replay of the whole trace: 9397/9397 frames exact
+clock drift at the markers (fields): 0 33 44 61 76 131 182 209 225 230 236 241 247 258 269 279 291 302 318 329 346 357 373 406 434 461 488 516 543 571 577 582

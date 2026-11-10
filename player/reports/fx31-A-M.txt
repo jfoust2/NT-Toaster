@@ -1,0 +1,16 @@
+4 effects in the log
+cut script: fields 6517..6564 (reset estimated at 6504), 46751 bytes, in sequence 24/24, alone 24/24
+A15  Snowfall Loop            84 fields (window 282, lead -4, tail -194)  2126267 bytes  in sequence 42/42     alone 42/42  hold no repeating hold found
+A16  Starfield Loop          289 fields (window 292, lead -3, tail -0)  2291451 bytes  in sequence 144/144   alone 144/144  hold (66, 2, 276)
+A26  Chase Lights            183 fields (window 445, lead -1, tail -261)   401920 bytes  in sequence 91/91     alone 91/91  hold no repeating hold found
+A32  Wedding Bells           441 fields (window 628, lead -0, tail -187)   694137 bytes  in sequence 221/221   alone 221/221  hold (151, 2, 421)
+marker at field 10528 has no log line (the run stopped in that cell)
+marker at field 11689 has no log line (the run stopped in that cell)
+marker at field 12493 has no log line (the run stopped in that cell)
+marker at field 13248 has no log line (the run stopped in that cell)
+marker at field 14012 has no log line (the run stopped in that cell)
+marker at field 14880 has no log line (the run stopped in that cell)
+marker at field 15762 has no log line (the run stopped in that cell)
+trace ends abruptly (EOFError): the run was stopped; the last partial field is dropped
+trace: fields 5400..18636 (13237), 12 markers for 5 cells; sequence replay of the whole trace: 6517/6517 frames exact
+clock drift at the markers (fields): 0 -229 -452 -538

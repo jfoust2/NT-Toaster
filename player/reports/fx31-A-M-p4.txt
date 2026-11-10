@@ -1,0 +1,18 @@
+13 effects in the log
+cut script: fields 6677..6724 (reset estimated at 6678), 45846 bytes, in sequence 24/24, alone 24/24
+A34  Sale! Fly In            245 fields (window 584, lead -1, tail -338)   436874 bytes  in sequence 123/123   alone 123/123
+A35  Save! Spin in           197 fields (window 481, lead -0, tail -284)   324638 bytes  in sequence 99/99     alone 99/99
+A36  Crumpled Foil            80 fields (window 258, lead -1, tail -177)  2001781 bytes  in sequence 40/40     alone 40/40
+A37  Twisting Neon Bands      92 fields (window 268, lead -1, tail -175)  2864026 bytes  in sequence 46/46     alone 45/46
+A38  Warp Drive              365 fields (window 819, lead -0, tail -454)  1784313 bytes  in sequence 182/182   alone 182/182
+A41  Blue Chrome Border      115 fields (window 311, lead -0, tail -196)   646493 bytes  in sequence 58/58     alone 58/58
+A42  Gold Border             106 fields (window 304, lead -0, tail -198)   366860 bytes  in sequence 53/53     alone 53/53
+A43  White Marble Border     114 fields (window 310, lead -1, tail -195)   539192 bytes  in sequence 57/57     alone 56/57
+A44  Falling Sheep           668 fields (window 1426, lead -1, tail -757)   412326 bytes  in sequence 334/334   alone 334/334
+A45  Flying Ace              248 fields (window 566, lead -1, tail -317)   617971 bytes  in sequence 124/124   alone 124/124
+A46  Video Warp to Globe     195 fields (window 455, lead -2, tail -258)  1071183 bytes  in sequence 98/98     alone 98/98
+A47  Photo Fly Out           170 fields (window 420, lead -0, tail -250)   595646 bytes  in sequence 85/85     alone 85/85
+A48  Smooth Fade              62 fields (window 246, lead -1, tail -183)    99294 bytes  in sequence 31/31     alone 31/31
+trace ends abruptly (EOFError): the run was stopped; the last partial field is dropped
+trace: fields 5400..18118 (12719), 14 markers for 14 cells; sequence replay of the whole trace: 6247/6247 frames exact
+clock drift at the markers (fields): 0 198 340 373 407 719 774 829 884 1504 1684 1800 1904

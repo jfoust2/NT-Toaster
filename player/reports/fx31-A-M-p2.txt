@@ -1,0 +1,9 @@
+3 effects in the log (no FIN line: the last effect has no end marker)
+cut script: fields 6677..6724 (reset estimated at 6679), 45846 bytes, in sequence 24/24, alone 24/24
+A27  Flare Corners           123 fields (window 332, lead -1, tail -208)   780404 bytes  in sequence 62/62     alone 62/62
+A28  Flare Center            103 fields (window 296, lead -0, tail -193)   428280 bytes  in sequence 51/51     alone 51/51
+A31  Gears                   573 fields (window 574, lead -1, tail -0)  1763557 bytes  in sequence 286/286   alone 286/286
+marker at field 9166 has no log line (the run stopped in that cell)
+trace ends abruptly (EOFError): the run was stopped; the last partial field is dropped
+trace: fields 5400..12007 (6608), 4 markers for 3 cells; sequence replay of the whole trace: 3191/3191 frames exact
+clock drift at the markers (fields): 0 66 121

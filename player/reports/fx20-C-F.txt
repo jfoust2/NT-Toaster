@@ -1,0 +1,37 @@
+32 effects in the log, calibration at 10.76 s
+trace: 15431 fields (6000..21430), 244 burst fields, 7716 output records
+calibration: M002 burst at field 6887 -> field = t * 59.94 + 6242.0
+sequence replay of the whole trace window: 7684/7716 frames exact
+cell  name               bus    sel   run    bytes     alone in sequence  status
+C11   Slats On V         1>2    5    59   403187     30/30       30/30  ok
+C12   Slats Off V        1>2    0    56   327297     24/28       28/28  ok
+C13   Slats On ~R        1>2    0    54   340369     23/27       27/27  ok
+C14   Slats Off ~L       1>2    0    52   307399     22/26       26/26  ok
+C15   Slats Off ~R       1>2    5    31   249137     13/15       15/15  ok
+C16   Slats On ~R        1>2    0    33   250510     13/16       16/16  ok
+C17   Roll3 On ~R        1>2    5    50   294156     23/25       25/25  ok
+C18   TDE Whip On        1>2    5    51   283673     24/26       26/26  ok
+C21   MatteCurtain       1>2    5   128   263641     62/64       64/64  ok
+C22   TDE Blinds6        1>2    0    54   318493     23/27       27/27  ok
+C23   Thin V Slats       1>2    5    63   248308     30/32       32/32  ok
+C24   Tiles              1>2    5    61   209198     29/31       31/31  ok
+C25   Squares            1>2    5    60   185049     29/30       30/30  ok
+C26   Diamonds           1>2    5    62   207545     30/31       31/31  ok
+C27   Squares Bord       1>2    5    78   200975     31/39       39/39  ok
+C28   DiamondsBord       1>2    5    78   226469     31/39       39/39  ok
+C31   Ragged In          1>2    5    88   286825     43/44       44/44  ok
+C32   Ragged Out         1>2    5    87   275152     42/43       43/43  ok
+C33   Circle 2 In        1>2    5    57   186970     27/28       28/28  ok
+C34   Circle 2 Out       1>2    5    58   195955     28/29       29/29  ok
+C35   Clock              1>2    5    91   218434     44/46       46/46  ok
+C36   Grind Up           1>2    5   132   290488     58/66       66/66  ok
+C37   SkyLine            1>2    0   123   649680     58/62       62/62  ok
+C38   Puzzle4            1>2    0   150   820980     69/75       75/75  ok
+C41   QB Pass            1>2    5    91   279943     43/45       45/45  ok
+C42   Pitcher            1>2    5    93   261729     44/46       46/46  ok
+C43   Basket Pass        1>2    5    86   247128     40/43       43/43  ok
+C44   Tennis Serve       1>2    5    85   260668     40/42       42/42  ok
+C45   Golf Swing         1>2    5    99   286037     47/50       50/50  ok
+C46   WeightLifter       1>2    5   117   291703     56/58       58/58  ok
+C47   Mr. Clean          1>2    5    90   258421     43/45       45/45  ok
+C48   Smooth Fade        1>2    8    39   455079     19/20       20/20  ok

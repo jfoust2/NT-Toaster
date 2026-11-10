@@ -1,0 +1,36 @@
+31 effects in the log, calibration at 10.76 s
+trace: 18697 fields (6000..24696), 614 burst fields, 9349 output records
+calibration: M002 burst at field 6887 -> field = t * 59.94 + 6242.0
+sequence replay of the whole trace window: 9317/9349 frames exact
+cell  name               bus    sel   run    bytes     alone in sequence  status
+F11   Brady Effect       1>2    0    88   526011     43/44       44/44  ok
+F12   Tiles ~Inf.        1>2    0    88   536338     40/44       44/44  ok
+F13   Overshoot In       1>2    0    80   422132     38/40       40/40  ok
+F14   Zoom Out           1>2    0    90   466037     41/45       45/45  ok
+F15   Expand Out V       1>2    0    88   541895     40/44       44/44  ok
+F16   Expand Out H       1>2    0    88   447286     40/44       44/44  ok
+F17   Unstretch ~R       1>2    0    80   466584     38/40       40/40  ok
+F18   Pour It In         1>2    0    80   394865     38/40       40/40  ok
+F21   Inf Slide ~L       1>2    0   118   674226     55/59       59/59  ok
+F22   Mosaic Out         1>2    0    88   426444     41/44       44/44  ok
+F23   Mosaic WP ~R       1>2    0    51   320269     23/25       25/25  ok
+F24   Zoom.TRLS          1>2    0    56   347932     22/28       28/28  ok
+F25   Luma Fade 1        1>2    0    84   834994     37/42       42/42  ok
+F26   Cross Fade 2       1>2    0    84   843363     37/42       42/42  ok
+F27   Cross Fade 3       1>2    0    79   791440     35/39       39/39  ok
+F28   Snow Fade          1>2    0    93   924009     41/46       46/46  ok
+F31   Sqz FD Out         1>2    0    60   287864     24/30       30/30  ok
+F32   Cbars Flip         1>2    0   346  1617623   165/173     173/173  ok
+F33   CountDown          1>2    0   635   310719   311/317     317/317  ok
+F35   SepiaTone          1>2    0    20   180258      0/10       10/10  ok
+F36   Gold               1>2    0    20   180080      0/10       10/10  ok
+F37   Fire               1>2    0    19   170854       0/9         9/9  ok
+F38   Color Bands        1>2    0    17   170804       0/8         8/8  ok
+F41   Transporter        1>2    0    15   151121       0/7         7/7  ok
+F42   Decay Trails       1>2    0    15   152041       0/8         8/8  ok
+F43   Trail on WHT       1>2    0    14   141653       0/7         7/7  ok
+F44   Trail on BLK       1>2    0    16   161306       0/8         8/8  ok
+F45   SMPTE Bars         1>2    0   103   479393     47/51       51/51  ok
+F46   Art Card           1>2    0    16   159344       4/8         8/8  ok
+F47   Take               1>2    0    16   158803       4/8         8/8  ok
+F48   Smooth Fade        1>2    0    65   649041     28/32       32/32  ok

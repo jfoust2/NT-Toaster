@@ -1,0 +1,37 @@
+32 effects in the log
+cut script: fields 6517..6564 (reset estimated at 6518), 46751 bytes, in sequence 24/24, alone 24/24
+C11  Squares                  58 fields (window 227, lead -1, tail -168)    81686 bytes  in sequence 29/29     alone 29/29
+C12  Diamonds                 77 fields (window 231, lead -1, tail -153)   150761 bytes  in sequence 38/38     alone 38/38
+C13  Border Squares           80 fields (window 253, lead -1, tail -172)   198215 bytes  in sequence 40/40     alone 39/40
+C14  Border Diamonds          77 fields (window 233, lead -1, tail -155)   197107 bytes  in sequence 38/38     alone 38/38
+C15  Sliding Tiles            58 fields (window 228, lead -1, tail -169)    90867 bytes  in sequence 29/29     alone 29/29
+C16  Vertical Slats           55 fields (window 209, lead -1, tail -153)    75824 bytes  in sequence 27/27     alone 27/27
+C17  Wide Vertical Blinds     39 fields (window 193, lead -1, tail -153)   547413 bytes  in sequence 20/20     alone 20/20
+C18  Matte Slats              75 fields (window 241, lead -0, tail -166)   103481 bytes  in sequence 38/38     alone 38/38
+C21  Mr.Clean                145 fields (window 397, lead -1, tail -251)   258419 bytes  in sequence 73/73     alone 73/73
+C22  Weight Lifter           246 fields (window 601, lead -1, tail -354)   426959 bytes  in sequence 123/123   alone 123/123
+C23  QuarterBack             150 fields (window 408, lead -1, tail -257)   290195 bytes  in sequence 75/75     alone 75/75
+C24  Pitcher                 156 fields (window 417, lead -1, tail -260)   279621 bytes  in sequence 78/78     alone 78/78
+C25  Tennis Serve            141 fields (window 388, lead -1, tail -246)   247682 bytes  in sequence 71/71     alone 71/71
+C26  Golf Swing              173 fields (window 455, lead -1, tail -281)   254868 bytes  in sequence 86/86     alone 86/86
+C27  Basketball Pass         137 fields (window 384, lead -1, tail -246)   246729 bytes  in sequence 69/69     alone 69/69
+C28  Paint Brush Across      148 fields (window 408, lead -2, tail -258)   186595 bytes  in sequence 74/74     alone 74/74
+C31  Shuffling Slabs          93 fields (window 298, lead -1, tail -204)   142359 bytes  in sequence 47/47     alone 47/47
+C32  Falling Slabs            96 fields (window 304, lead -1, tail -207)    82392 bytes  in sequence 48/48     alone 48/48
+C33  Implode                  67 fields (window 245, lead -1, tail -177)   158287 bytes  in sequence 33/33     alone 33/33
+C34  Explode                  67 fields (window 245, lead -1, tail -177)   158289 bytes  in sequence 34/34     alone 34/34
+C35  Soft Wavy Edge           84 fields (window 278, lead -1, tail -193)   146061 bytes  in sequence 42/42     alone 42/42
+C36  Angular Puzzle Fade      64 fields (window 237, lead -1, tail -172)   168039 bytes  in sequence 32/32     alone 32/32
+C37  Seismic Wave             93 fields (window 296, lead -1, tail -202)   179701 bytes  in sequence 46/46     alone 46/46
+C38  Windshield Wiper         88 fields (window 286, lead -1, tail -197)   412268 bytes  in sequence 44/44     alone 44/44
+C41  Wood Grain Fade          60 fields (window 217, lead -1, tail -156)   856265 bytes  in sequence 30/30     alone 30/30
+C42  Ink Whorl Wipe           76 fields (window 230, lead -1, tail -153)   612238 bytes  in sequence 38/38     alone 38/38
+C43  Marble Grain Fade        60 fields (window 217, lead -1, tail -156)  1084379 bytes  in sequence 30/30     alone 30/30
+C44  Small Ovals Fade         60 fields (window 217, lead -1, tail -156)   876771 bytes  in sequence 30/30     alone 30/30
+C45  Plasma Fade              61 fields (window 219, lead -2, tail -156)   470322 bytes  in sequence 30/30     alone 30/30
+C46  Plasma Border Wipe       76 fields (window 229, lead -0, tail -153)   271572 bytes  in sequence 38/38     alone 29/38
+C47  Grainy Fade              60 fields (window 217, lead -1, tail -156)  1259087 bytes  in sequence 30/30     alone 30/30
+C48  Smooth Fade              37 fields (window 194, lead -1, tail -156)    54568 bytes  in sequence 19/19     alone 19/19
+trace ends abruptly (EOFError): the run was stopped; the last partial field is dropped
+trace: fields 5400..27047 (21648), 33 markers for 33 cells; sequence replay of the whole trace: 10722/10722 frames exact
+clock drift at the markers (fields): 0 21 38 71 87 115 120 132 153 263 477 592 713 817 954 1053 1168 1229 1288 1328 1366 1415 1449 1508 1563 1575 1591 1602 1618 1630 1646 1657

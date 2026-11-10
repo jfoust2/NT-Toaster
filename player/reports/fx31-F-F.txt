@@ -1,0 +1,14 @@
+9 effects in the log
+cut script: fields 6517..6564 (reset estimated at 6517), 46751 bytes, in sequence 24/24, alone 24/24
+F36  Bouncing Drop In         58 fields (window 225, lead -1, tail -166)  1068659 bytes  in sequence 29/29     alone 29/29
+F37  Tumble In               221 fields (window 221, lead -0, tail -0)   521481 bytes  in sequence 110/110   alone 110/110
+F42  Fading Trails             5 fields (window 188, lead -183, tail -0)    26438 bytes  in sequence 2/2       alone 2/2
+F45  Instant SMPTE Bars       94 fields (window 233, lead -1, tail -138)   467329 bytes  in sequence 47/47     alone 1/47
+F46  Art Card Key             17 fields (window 213, lead -1, tail -195)    27524 bytes  in sequence 8/8       alone 8/8
+F47  Take Preview to Main     17 fields (window 153, lead -1, tail -135)    30957 bytes  in sequence 9/9       alone 9/9
+F48  Smooth Fade              37 fields (window 193, lead -1, tail -155)    51323 bytes  in sequence 18/18     alone 18/18
+trace ends abruptly (EOFError): the run was stopped; the last partial field is dropped
+trace: fields 5400..11895 (6496), 10 markers for 10 cells; sequence replay of the whole trace: 3146/3146 frames exact
+F41  Noisy Trails           no activity  (in sequence 88/88)
+F44  Infinite Trail Black   no activity  (in sequence 82/82)
+clock drift at the markers (fields): 0 28 61 55 61 55 111 111 110

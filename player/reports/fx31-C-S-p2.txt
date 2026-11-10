@@ -1,0 +1,10 @@
+5 effects in the log
+cut script: fields 6677..6724 (reset estimated at 6677), 45846 bytes, in sequence 24/24, alone 24/24
+C44  Small Ovals Fade        120 fields (window 337, lead -1, tail -216)  3187635 bytes  in sequence 60/60     alone 60/60
+C45  Plasma Fade             121 fields (window 339, lead -2, tail -216)  1595546 bytes  in sequence 61/61     alone 61/61
+C46  Plasma Border Wipe      136 fields (window 352, lead -1, tail -215)   907381 bytes  in sequence 68/68     alone 67/68
+C47  Grainy Fade             120 fields (window 337, lead -1, tail -216)  4706671 bytes  in sequence 60/60     alone 60/60
+C48  Smooth Fade              92 fields (window 306, lead -1, tail -213)   109935 bytes  in sequence 46/46     alone 46/46
+trace ends abruptly (EOFError): the run was stopped; the last partial field is dropped
+trace: fields 5400..10651 (5252), 6 markers for 6 cells; sequence replay of the whole trace: 2513/2513 frames exact
+clock drift at the markers (fields): 0 77 149 225 297

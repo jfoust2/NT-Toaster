@@ -1,0 +1,20 @@
+# build products
+build/
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.dll
+*.lib
+__pycache__/
+# per-machine state and output
+shell/nt-toaster.ini
+recordings/
+# the recorded effect field scripts (1 GB, recordings of NewTek's effects: data, not source)
+player/scripts/
+# emulator run leftovers beside the skin pictures
+shell/skin/shots/*.log
+shell/skin/shots/control*.json
+shell/skin/shots/fields20/
+shell/skin/shots/dump20/
+shell/skin/shots/end*.png

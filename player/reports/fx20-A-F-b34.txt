@@ -1,0 +1,12 @@
+7 effects in the log, calibration at 10.76 s
+trace: 5037 fields (6000..11036), 116 burst fields, 2519 output records
+calibration: M002 burst at field 6887 -> field = t * 59.94 + 6242.0
+sequence replay of the whole trace window: 2487/2519 frames exact
+cell  name               bus    sel   run    bytes     alone in sequence  status
+A34   ClapBoard          4>8    0   115   226879     49/58       58/58  ok
+A33   NewTek 40!         4>8    0    88   210565     42/44       44/44  ok
+A11   TRJ1 On            4>8    0    58   335474     28/29       29/29  ok
+A12   TRJ2 Off           4>8    0    55   263651     23/27       27/27  ok
+A35   Sine Matte         4>8    0    92   203656     38/46       46/46  ok
+A18   TRJ Wipe           4>8    0    49   440712     23/24       24/24  ok
+A31   Soft 40            4>8    0    97   358281     46/48       48/48  ok

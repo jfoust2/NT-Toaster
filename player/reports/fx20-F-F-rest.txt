@@ -1,0 +1,17 @@
+12 effects in the log, calibration at 10.76 s
+trace: 7116 fields (6000..13115), 222 burst fields, 3558 output records
+calibration: M002 burst at field 6887 -> field = t * 59.94 + 6242.0
+sequence replay of the whole trace window: 3526/3558 frames exact
+cell  name               bus    sel   run    bytes     alone in sequence  status
+F35   Brady Effect       1>2    0    48   432022      0/24       24/24  ok
+F36   Gold               1>2    0    34   305210      0/17       17/17  ok
+F37   Fire               1>2    0    46   412057      0/23       23/23  ok
+F38   Color Bands        1>2    0    46   459591      0/23       23/23  ok
+F41   Transporter        1>2    0    14   140635       0/7         7/7  ok
+F42   Decay Trails       1>2    0    15   151938       0/8         8/8  ok
+F43   Trail on WHT       1>2    0    15   151569       0/7         7/7  ok
+F44   Trail on BLK       1>2    0    15   150983       0/7         7/7  ok
+F45   SMPTE Bars         1>2    0   102   468063     50/51       51/51  ok
+F46   Art Card           1>2    0    17   168820       7/8         8/8  ok
+F47   Take               1>2    0    17   168363       7/9         9/9  ok
+F48   Smooth Fade        1>2    0    40   398977     18/20       20/20  ok

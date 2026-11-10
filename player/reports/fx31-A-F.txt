@@ -1,0 +1,7 @@
+2 effects in the log
+cut script: fields 6517..6564 (reset estimated at 6517), 46751 bytes, in sequence 24/24, alone 24/24
+A15  Snowfall Loop          1392 fields (window 1859, lead -2, tail -465) 11801626 bytes  in sequence 696/696   alone 696/696  hold (13, 60, 1306)
+A16  Starfield Loop          986 fields (window 1452, lead -1, tail -465)  4985949 bytes  in sequence 493/493   alone 493/493  hold (13, 60, 940)
+trace ends abruptly (EOFError): the run was stopped; the last partial field is dropped
+trace: fields 5400..10994 (5595), 3 markers for 3 cells; sequence replay of the whole trace: 2696/2696 frames exact
+clock drift at the markers (fields): 0 1344

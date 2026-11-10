@@ -1,0 +1,37 @@
+32 effects in the log, calibration at 10.76 s
+trace: 24934 fields (6000..30933), 301 burst fields, 12467 output records
+calibration: M002 burst at field 6887 -> field = t * 59.94 + 6242.0
+sequence replay of the whole trace window: 12435/12467 frames exact
+cell  name               bus    sel   run    bytes     alone in sequence  status
+A11   TRJ1 On            1>2    5   149   599355     74/74       74/74  ok
+A12   TRJ2 Off           1>2    0   144   406615     68/72       72/72  ok
+A13   TRJ3 On            1>2    0   144   433645     68/72       72/72  ok
+A14   TRJ4 Off           1>2    0   145   409401     69/73       73/73  ok
+A15   TRJ5 On            1>2    0   144   434215     68/72       72/72  ok
+A16   Snake In           1>2    5   141   486025     69/71       71/71  ok
+A17   Ping Pong          1>2    5   141   491448     68/70       70/70  ok
+A18   TRJ Wipe           1>2    5   140  1463094     68/70       70/70  ok
+A21   Take off,eh?       1>2    0   144   662832     68/72       72/72  ok
+A22   Kicked Puppy       1>2    5   141   692805     68/70       70/70  ok
+A23   Bounce             1>2    0   145   643746     68/72       72/72  ok
+A24   TMB1 On            1>2    5   140   411484     68/70       70/70  ok
+A25   TMB2 Off           1>2    0   143   396559     68/71       71/71  ok
+A26   TMB3 On            1>2    0   145   441674     68/72       72/72  ok
+A27   TRJ Swap On        1>2    5   140   485619     69/70       70/70  ok
+A28   TRJ Swap Off       1>2    0   143   474775     68/71       71/71  ok
+A31   Soft 40            1>2    5   206   540608   101/103     103/103  ok
+A32   Spiral 40          1>2    5   239   220628   118/120     120/120  ok
+A33   NewTek 40!         1>2    5   204   225511   101/102     102/102  ok
+A34   ClapBoard          1>2    5   259   244157   121/130     130/130  ok
+A35   Sine Matte         1>2    5   189   208768     16/94       94/94  ok
+A36   Shatter            1>2    5   221   264266   109/110     110/110  ok
+A37   PeelFlyAway        1>2    0   335  1484720   163/167     167/167  ok
+A38   Cube               1>2    0   304  1345095   149/152     152/152  ok
+A41   SmallBlocks        1>2    5   149   392826     74/75       75/75  ok
+A42   Med Blocks         1>2    5   152   225959     75/76       76/76  ok
+A43   Drop Blocks        1>2    5   279   206086   138/140     140/140  ok
+A44   Van Gogh           1>2    5   138  1175324     68/69       69/69  ok
+A45   Spray Paint        1>2    5   227   263555   112/114     114/114  ok
+A46   Pour               1>2    5   303   385321   150/152     152/152  ok
+A47   Drip               1>2    5   348   285007   173/174     174/174  ok
+A48   Smooth Fade        1>2    7    94   903455     46/47       47/47  ok

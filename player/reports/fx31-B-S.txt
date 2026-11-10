@@ -1,0 +1,6 @@
+1 effects in the log
+cut script: fields 6517..6564 (reset estimated at 6518), 46751 bytes, in sequence 24/24, alone 24/24
+B47  Spinning Globe Loop    1411 fields (window 1879, lead -1, tail -467) 14040824 bytes  in sequence 706/706   alone 706/706  hold (15, 120, 1358)
+trace ends abruptly (EOFError): the run was stopped; the last partial field is dropped
+trace: fields 5400..9308 (3909), 2 markers for 2 cells; sequence replay of the whole trace: 1853/1853 frames exact
+clock drift at the markers (fields): 0

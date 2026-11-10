@@ -1,0 +1,37 @@
+32 effects in the log, calibration at 10.76 s
+trace: 24934 fields (6000..30933), 304 burst fields, 12467 output records
+calibration: M002 burst at field 6887 -> field = t * 59.94 + 6242.0
+sequence replay of the whole trace window: 12435/12467 frames exact
+cell  name               bus    sel   run    bytes     alone in sequence  status
+B11   Unsplit ~C         1>2    5   120   630332     60/60       60/60  ok
+B12   Split ~L&R         1>2    0   116   544484     54/58       58/58  ok
+B13   Slide Out V        1>2    0   116   544272     54/58       58/58  ok
+B14   Slide In V         1>2    0   116   530895     54/58       58/58  ok
+B15   Unsqueeze ~R       1>2    0   117   563242     55/59       59/59  ok
+B16   Unsqueeze ~B       1>2    5    80   374170     38/40       40/40  ok
+B17   Squeeze ~B         1>2    0    85   378640     38/42       42/42  ok
+B18   Expand ~L&R        1>2    0   117   557949     55/58       58/58  ok
+B21   Veg-O-Matic        1>2    5   177   232033     87/88       88/88  ok
+B22   Slicer             1>2    5   178   240787     88/89       89/89  ok
+B23   Diag Blinds        1>2    5   170   319000     84/85       85/85  ok
+B24   Wedges             1>2    5   126   254280     61/63       63/63  ok
+B25   ZigZags            1>2    5   126   255652     61/63       63/63  ok
+B26   MatteSlats         1>2    5   141   231967     18/71       71/71  ok
+B27   Raster             1>2    5   221   206188   109/111     111/111  ok
+B28   Scanner            1>2    5   202   201134   100/101     101/101  ok
+B31   Clouds             1>2    5   317   496699   157/158     158/158  ok
+B32   Fire               1>2    5   155   313032     77/78       78/78  ok
+B33   SoftCirc In        1>2    5   124   238137     61/62       62/62  ok
+B34   SoftCirc Out       1>2    5   125   247130     61/62       62/62  ok
+B35   Heart              1>2    5   207   223409   102/104     104/104  ok
+B36   Iris               1>2    5   159   304923     77/79       79/79  ok
+B37   Spin Explode       1>2    0   542  4033135   265/271     271/271  ok
+B38   HemiSpheres        1>2    0   517  3682684   253/258     258/258  ok
+B41   Kiki Wave          1>2    5   195   261153     95/97       97/97  ok
+B42   Kiki Legs          1>2    5   235   266969   115/118     118/118  ok
+B43   KikCartwheel       1>2    5   213   289757   104/106     106/106  ok
+B44   Kiki Twirl         1>2    5   331   352217   163/165     165/165  ok
+B45   Kiki Peep          1>2    5   384   343156   190/192     192/192  ok
+B46   Smoke Wisps        1>2    5   515   403344   256/258     258/258  ok
+B47   BrimStone          1>2    5   516   401212   257/258     258/258  ok
+B48   Smooth Fade        1>2    7    94  1002129     46/47       47/47  ok

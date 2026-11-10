@@ -1,0 +1,37 @@
+32 effects in the log, calibration at 10.76 s
+trace: 15431 fields (6000..21430), 243 burst fields, 7716 output records
+calibration: M002 burst at field 6887 -> field = t * 59.94 + 6242.0
+sequence replay of the whole trace window: 7684/7716 frames exact
+cell  name               bus    sel   run    bytes     alone in sequence  status
+D11   Wipe ~R            1>2    5    33   279478     16/17       17/17  ok
+D12   Wipe ~L            1>2    5    34   289641     15/17       17/17  ok
+D13   Wipe ~B            1>2    5    35   291652     16/17       17/17  ok
+D14   Wipe ~T            1>2    5    34   286976     16/17       17/17  ok
+D15   Pos Expand         1>2    5    45   315904     22/22       22/22  ok
+D16   Pos Shrink         1>2    0    39   206275     16/20       20/20  ok
+D17   Pos Wipe In        1>2    5    35   304159     16/18       18/18  ok
+D18   Pos Wipe Out       1>2    5    35   302939     16/18       18/18  ok
+D21   Soft L~R           1>2    5    62   150848     29/31       31/31  ok
+D22   Soft R~L           1>2    5    63   153071     30/31       31/31  ok
+D23   Soft T~B           1>2    5    63   141852     30/32       32/32  ok
+D24   Soft B~T           1>2    5    62   134339     30/31       31/31  ok
+D25   Diag TL~BR         1>2    5    62   156280     30/31       31/31  ok
+D26   Diag BR~TL         1>2    5    62   155859     30/31       31/31  ok
+D27   Diag BL~TR         1>2    5    63   162247     30/31       31/31  ok
+D28   Diag TR~BL         1>2    5    62   157320     30/31       31/31  ok
+D31   Push ~B            1>2    0    39   231794     15/19       19/19  ok
+D32   Pull ~T            1>2    0    39   207920     15/19       19/19  ok
+D33   Pull ~B            1>2    5    36   208903     16/18       18/18  ok
+D34   Push ~T            1>2    0    39   235524     16/20       20/20  ok
+D35   Push ~BR           1>2    5    34   202017     15/17       17/17  ok
+D36   Pull ~BR           1>2    0    39   199776     15/19       19/19  ok
+D37   Vacuum             1>2    0    84   500165     38/42       42/42  ok
+D38   Spin Off           1>2    0   133   489531     62/66       66/66  ok
+D41   Push ~R            1>2    0    47   270076     20/23       23/23  ok
+D42   Push ~L            1>2    5    43   262021     19/21       21/21  ok
+D43   Pull ~R            1>2    0    49   273318     20/24       24/24  ok
+D44   Pull ~L            1>2    5    42   258260     20/21       21/21  ok
+D45   Push.B ~R          1>2    0    48   281928     20/24       24/24  ok
+D46   Pull.B ~R          1>2    0    48   274275     20/24       24/24  ok
+D47   Roll1 Off ~L       1>2    5    65   336926     31/32       32/32  ok
+D48   Smooth Fade        1>2    8    39   398523     18/19       19/19  ok

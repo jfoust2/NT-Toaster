@@ -1,0 +1,24 @@
+19 effects in the log, calibration at 10.76 s
+trace: 15431 fields (6000..21430), 320 burst fields, 7716 output records
+calibration: M002 burst at field 6887 -> field = t * 59.94 + 6242.0
+sequence replay of the whole trace window: 7684/7716 frames exact
+cell  name               bus    sel   run    bytes     alone in sequence  status
+F11   Brady Effect       1>2    5    58   425145     29/29       29/29  ok
+F12   Tiles ~Inf.        1>2    0    58   390578     25/29       29/29  ok
+F13   Overshoot In       1>2    5    50   325316     23/25       25/25  ok
+F14   Zoom Out           1>2    0    58   342590     26/29       29/29  ok
+F15   Expand Out V       1>2    0    57   386558     25/29       29/29  ok
+F16   Expand Out H       1>2    0    58   344887     25/29       29/29  ok
+F17   Unstretch ~R       1>2    5    50   352975     23/25       25/25  ok
+F18   Pour It In         1>2    5    50   311820     23/25       25/25  ok
+F21   Inf Slide ~L       1>2    0    79   498320     35/39       39/39  ok
+F22   Mosaic Out         1>2    0    68   365130     30/34       34/34  ok
+F23   Mosaic WP ~R       1>2    5    35   271584     16/18       18/18  ok
+F24   Zoom.TRLS          1>2    0    47   349206     18/24       24/24  ok
+F25   Luma Fade 1        1>2   97    53  1490971     25/27       27/27  ok
+F26   Cross Fade 2       1>2    5    67   721499     32/34       34/34  ok
+F27   Cross Fade 3       1>2    8    50   580653     24/25       25/25  ok
+F28   Snow Fade          1>2    5    63   675295     14/32       32/32  ok
+F31   Sqz FD Out         1>2    0    45   259509     18/22       22/22  ok
+F32   Cbars Flip         1>2    0   191   896890     90/96       96/96  ok
+F33   CountDown          1>2    6   334   287393   164/167     167/167  ok

@@ -1,0 +1,36 @@
+31 effects in the log
+cut script: fields 6517..6564 (reset estimated at 6518), 46751 bytes, in sequence 24/24, alone 24/24
+I11  Flip In Top             110 fields (window 309, lead -1, tail -198)   618638 bytes  in sequence 55/55     alone 55/55
+I12  Flip Out Bott           105 fields (window 306, lead -2, tail -199)   549881 bytes  in sequence 52/52     alone 52/52
+I13  Flip In Bott            103 fields (window 301, lead -1, tail -197)   566918 bytes  in sequence 51/51     alone 51/51
+I14  Flip Out Top            104 fields (window 304, lead -1, tail -199)   558912 bytes  in sequence 52/52     alone 52/52
+I15  Fly In Top Left          93 fields (window 284, lead -1, tail -190)   468104 bytes  in sequence 46/46     alone 46/46
+I16  Fly Out Top Right        95 fields (window 285, lead -1, tail -189)   451812 bytes  in sequence 47/47     alone 47/47
+I17  Fly In Top Right         93 fields (window 284, lead -1, tail -190)   469706 bytes  in sequence 47/47     alone 47/47
+I18  Fly Out Top Left         95 fields (window 286, lead -1, tail -190)   451202 bytes  in sequence 48/48     alone 48/48
+I21  Soft Circle Wipe In      81 fields (window 259, lead -1, tail -177)   497953 bytes  in sequence 41/41     alone 41/41
+I22  Soft Circle Wipe Out     81 fields (window 259, lead -1, tail -177)   497602 bytes  in sequence 40/40     alone 40/40
+I23  Border Circ Wipe In      81 fields (window 259, lead -1, tail -177)   122838 bytes  in sequence 40/40     alone 40/40
+I24  Border Circ Wipe Out     81 fields (window 259, lead -1, tail -177)   121831 bytes  in sequence 40/40     alone 40/40
+I25  Soft Split Wipe Out      81 fields (window 259, lead -1, tail -177)   494960 bytes  in sequence 41/41     alone 41/41
+I26  Soft Split Wipe In       81 fields (window 258, lead -1, tail -176)   494913 bytes  in sequence 40/40     alone 40/40
+I27  Soft Split Wipe Out      80 fields (window 259, lead -1, tail -178)   351677 bytes  in sequence 40/40     alone 40/40
+I28  Soft Split Wipe In       80 fields (window 258, lead -1, tail -177)   352751 bytes  in sequence 40/40     alone 40/40
+I31  Small Weave Fade         80 fields (window 258, lead -1, tail -177)   378594 bytes  in sequence 40/40     alone 40/40
+I32  Large Weave Fade         81 fields (window 260, lead -1, tail -178)   748056 bytes  in sequence 40/40     alone 40/40
+I33  Wavy Fade                81 fields (window 260, lead -1, tail -178)   682217 bytes  in sequence 40/40     alone 40/40
+I34  Pattern Fade             81 fields (window 259, lead -1, tail -177)   677976 bytes  in sequence 40/40     alone 40/40
+I35  Soft Fractal             81 fields (window 259, lead -1, tail -177)  1613579 bytes  in sequence 41/41     alone 41/41
+I36  Border Fractal           87 fields (window 268, lead -1, tail -180)   364863 bytes  in sequence 44/44     alone 44/44
+I37  Nova                    208 fields (window 509, lead -1, tail -300)   778963 bytes  in sequence 104/104   alone 104/104
+I38  B&W Twisting Band        72 fields (window 228, lead -1, tail -155)  1397810 bytes  in sequence 36/36     alone 36/36
+I41  Sphere In Left          183 fields (window 463, lead -2, tail -278)   846737 bytes  in sequence 91/91     alone 91/91
+I42  Sphere Out Right        173 fields (window 441, lead -1, tail -267)   789292 bytes  in sequence 87/87     alone 87/87
+I43  20%Off!                 232 fields (window 548, lead -1, tail -315)   919438 bytes  in sequence 116/116   alone 116/116
+I44  30%Off!                 255 fields (window 592, lead -2, tail -335)   696071 bytes  in sequence 128/128   alone 128/128
+I45  40%Off!                 286 fields (window 663, lead -1, tail -376)   431638 bytes  in sequence 143/143   alone 143/143
+I46  50%Off!                 235 fields (window 553, lead -1, tail -317)   732423 bytes  in sequence 118/118   alone 118/118
+I47  WOW!                    227 fields (window 538, lead -1, tail -310)   835324 bytes  in sequence 114/114   alone 114/114
+trace ends abruptly (EOFError): the run was stopped; the last partial field is dropped
+trace: fields 5400..28183 (22784), 32 markers for 32 cells; sequence replay of the whole trace: 11290/11290 frames exact
+clock drift at the markers (fields): 0 60 115 175 236 285 335 384 434 472 505 537 570 603 636 670 702 741 774 807 839 877 917 1076 1086 1229 1355 1530 1728 1964 2140
