@@ -1,5 +1,7 @@
 /* NT-Toaster panel: see panel.h. */
+#ifndef _CRT_SECURE_NO_WARNINGS
 #define _CRT_SECURE_NO_WARNINGS
+#endif
 #include "panel.h"
 #include <stdio.h>
 #include <stdlib.h>

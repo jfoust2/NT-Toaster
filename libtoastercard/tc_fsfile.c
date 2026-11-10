@@ -1,5 +1,7 @@
 /* libtoastercard — Toaster framestore files (see tc_fsfile.h). */
+#ifndef _CRT_SECURE_NO_WARNINGS
 #define _CRT_SECURE_NO_WARNINGS
+#endif
 #include "tc_fsfile.h"
 #include <stdio.h>
 #include <stdlib.h>
