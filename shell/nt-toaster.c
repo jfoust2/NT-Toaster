@@ -45,6 +45,7 @@
 #include <string.h>
 #include "../libtoastercard/tc_fx.h"
 #include "../libtoastercard/tc_fsfile.h"
+#include "panel.h"
 #include "nt_ndi.h"
 #include <ctype.h>
 static void skin_for_card(int gen);
@@ -929,48 +930,12 @@ static int engine_field(void) {
 /* ------------------------------------------------------------------ the skin */
 /* Pieces cut from the user's own Switcher screen by skin/mkskin31.py: buttons lit and unlit, the T-bar,
    every crouton of every grid page, and the letters of the Toaster's small-capitals font. */
-typedef struct { char name[32]; int w, h; unsigned char *rgb; } piece_t;
-static piece_t *g_pieces; static int g_npieces;
-
-static void free_skin(void) {
-    for (int k = 0; k < g_npieces; k++) free(g_pieces[k].rgb);
-    free(g_pieces); g_pieces = NULL; g_npieces = 0;
-}
-static int load_skin(const char *path) {
-    free_skin();
-    FILE *f = fopen(path, "rb");
-    if (!f) return 0;
-    unsigned char head[6];
-    if (fread(head, 1, 6, f) != 6 || memcmp(head, "NTS1", 4)) { fclose(f); return 0; }
-    int n = head[4] | (head[5] << 8);
-    g_pieces = (piece_t *)calloc((size_t)n, sizeof(piece_t)); g_npieces = 0;
-    for (int k = 0; k < n; k++) {
-        unsigned char rec[36];
-        if (fread(rec, 1, 36, f) != 36) break;
-        piece_t *p = &g_pieces[k];
-        memcpy(p->name, rec, 32); p->w = rec[32] | (rec[33] << 8); p->h = rec[34] | (rec[35] << 8);
-        p->rgb = (unsigned char *)malloc((size_t)p->w * p->h * 3);
-        if (fread(p->rgb, 1, (size_t)p->w * p->h * 3, f) != (size_t)p->w * p->h * 3) break;
-        g_npieces = k + 1;
-    }
-    fclose(f);
-    return g_npieces;
-}
-static const piece_t *piece(const char *name) {
-    for (int k = 0; k < g_npieces; k++) if (!strcmp(g_pieces[k].name, name)) return &g_pieces[k];
-    return NULL;
-}
 static int asset_path(const char *name, char *out);
-static uint32_t g_litmap[16][2]; static int g_nlit;   /* the skin's lit recolouring: source colour -> lit colour */
-static uint32_t g_bg = 0xFF626060u;                   /* the skin's background grey */
-static uint32_t rgb_to_bgra(const unsigned char *p);
+static panel_t *g_panel;                      /* the Switcher's screen, composed by panel.c */
 static void skin_for_card(int gen) {
     char sk[MAX_PATH];
-    if (asset_path(gen ? "skin31.dat" : "skin20.dat", sk)) load_skin(sk); else free_skin();
-    g_nlit = 0; g_bg = 0xFF626060u;
-    const piece_t *m = piece("litmap"), *bg = piece("pal_bg");
-    if (m && m->h == 2) for (int k = 0; k < m->w && k < 16; k++) { g_litmap[k][0] = rgb_to_bgra(m->rgb + k * 3); g_litmap[k][1] = rgb_to_bgra(m->rgb + ((size_t)m->w + k) * 3); g_nlit = k + 1; }
-    if (bg) g_bg = rgb_to_bgra(bg->rgb);
+    if (!g_panel) g_panel = panel_create();
+    if (asset_path(gen ? "skin31.dat" : "skin20.dat", sk)) panel_load_skin(g_panel, sk); else panel_load_skin(g_panel, "");
 }
 
 /* ------------------------------------------------------------------ the panel */
@@ -980,8 +945,6 @@ static void skin_for_card(int gen) {
    (1x or 2x), never filtered, so every pixel stays as the Switcher drew it. Controls NT-Toaster has no use
    for yet (SETUP, DV1-3, FREEZE, GRAPHICS, SUPERIMPOSE) stay on the panel and say what they are when
    clicked; the controls the Toaster never had live in the menu bar and under the Program monitor. */
-#define PANEL_W 716
-#define PANEL_H 484
 static int g_scale = 1;                      /* whole-number enlargement of the panel */
 /* The Toaster's 752x480 raster fills a 4:3 picture, so on a monitor every row is (752/480) / (4/3) = 1.175
    times taller than it is wide, and the Switcher's 716x484 screen stands 569 rows tall. The TV aspect shows
@@ -990,167 +953,12 @@ static int g_scale = 1;                      /* whole-number enlargement of the 
    Toaster held them. */
 static uint32_t *g_pbits;                    /* the panel's pixels (BGRA DIB section) */
 static int g_tv = 1;
-#define TV_H 569
-static int panel_hpx(void) { return (g_tv ? TV_H : PANEL_H) * g_scale; }
+static int panel_hpx(void) { return (g_tv ? PANEL_TV_H : PANEL_H) * g_scale; }
 static HDC g_tvdc; static HBITMAP g_tvbmp; static uint32_t *g_tvbits;
-static void resample_tv(void) {
-    for (int j = 0; j < TV_H; j++) {
-        double sy = (j + 0.5) * PANEL_H / (double)TV_H - 0.5; if (sy < 0) sy = 0;
-        int y0 = (int)sy; if (y0 > PANEL_H - 1) y0 = PANEL_H - 1;
-        int y1 = y0 + 1 < PANEL_H ? y0 + 1 : y0, f = (int)((sy - y0) * 256 + 0.5);
-        const uint32_t *a = g_pbits + (size_t)y0 * PANEL_W, *b = g_pbits + (size_t)y1 * PANEL_W; uint32_t *o = g_tvbits + (size_t)j * PANEL_W;
-        if (f == 0 || y0 == y1) { memcpy(o, a, PANEL_W * 4); continue; }
-        for (int i = 0; i < PANEL_W; i++) {
-            uint32_t p = a[i], q = b[i];
-            uint32_t r = (((p >> 16) & 255) * (256 - f) + ((q >> 16) & 255) * f) >> 8, g = (((p >> 8) & 255) * (256 - f) + ((q >> 8) & 255) * f) >> 8, bl = ((p & 255) * (256 - f) + (q & 255) * f) >> 8;
-            o[i] = 0xFF000000u | (r << 16) | (g << 8) | bl;
-        }
-    }
-}
+static void resample_tv(void) { panel_resample_tv(g_pbits, g_tvbits); }
 static HDC g_pdc; static HBITMAP g_pbmp;
 static int g_px = 12, g_py = 12;             /* where the panel sits in the window */
-static HFONT g_font, g_small, g_big, g_pfont;
-#define C_BG     0xFF626060u
-#define C_FACE   0xFF909290u
-#define C_LIGHT  0xFFD2D2D0u
-#define C_DARK   0xFF303030u
-#define C_DARK2  0xFF505250u
-#define C_BLACK  0xFF000000u
-#define C_LIT    0xFFF2E070u
-#define C_LIT2   0xFFC2B270u
-#define C_TEXT   0xFFF0F0E8u
-static uint32_t rgb_to_bgra(const unsigned char *p) { return 0xFF000000u | ((uint32_t)p[0] << 16) | ((uint32_t)p[1] << 8) | p[2]; }
-
-static void p_fill(int x, int y, int w, int h, uint32_t c) {
-    for (int j = y; j < y + h; j++) { if (j < 0 || j >= PANEL_H) continue; for (int i = x; i < x + w; i++) if (i >= 0 && i < PANEL_W) g_pbits[j * PANEL_W + i] = c; }
-}
-/* lit = the Switcher's highlight recolouring; dim = faded towards the background (an effect not captured yet) */
-enum { BL_OPAQUE, BL_INK, BL_LIT, BL_DIM, BL_LITFACE };   /* LITFACE: lit, but the background around the piece stays */
-static uint32_t lit_colour(uint32_t c) {
-    if (g_nlit) { for (int k = 0; k < g_nlit; k++) if (g_litmap[k][0] == c) return g_litmap[k][1]; return c; }
-    switch (c) { case C_LIGHT: return C_LIT; case C_FACE: return C_LIT2; case C_BG: return C_DARK2; case C_BLACK: return C_DARK; default: return c; }
-}
-static uint32_t dim_colour(uint32_t c) {
-    unsigned r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255, br = (g_bg >> 16) & 255, bg = (g_bg >> 8) & 255, bb = g_bg & 255;
-    return 0xFF000000u | ((r * 2 + br * 3) / 5 << 16) | ((g * 2 + bg * 3) / 5 << 8) | ((b * 2 + bb * 3) / 5);
-}
-static void p_relight(int x, int y, int w, int h) {
-    for (int j = 0; j < h; j++) { int yy = y + j; if (yy < 0 || yy >= PANEL_H) continue;
-        for (int i = 0; i < w; i++) { int xx = x + i; if (xx < 0 || xx >= PANEL_W) continue; g_pbits[yy * PANEL_W + xx] = lit_colour(g_pbits[yy * PANEL_W + xx]); } }
-}
-static void p_blit(const piece_t *p, int x, int y, int mode) {
-    if (!p) return;
-    for (int j = 0; j < p->h; j++) {
-        int yy = y + j; if (yy < 0 || yy >= PANEL_H) continue;
-        for (int i = 0; i < p->w; i++) {
-            int xx = x + i; if (xx < 0 || xx >= PANEL_W) continue;
-            uint32_t c = rgb_to_bgra(p->rgb + ((size_t)j * p->w + i) * 3);
-            if (mode == BL_INK) { if (c != C_BLACK && c != C_DARK) continue; }
-            else if (mode == BL_LIT || (mode == BL_LITFACE && c != g_bg)) c = lit_colour(c);
-            else if (mode == BL_DIM) c = dim_colour(c);
-            g_pbits[yy * PANEL_W + xx] = c;
-        }
-    }
-}
-/* a button face of any size in the panel's style (the fallback when the skin is missing) */
-static void p_button(int x, int y, int w, int h, int lit) {
-    uint32_t face = lit ? C_LIT2 : C_FACE, light = lit ? C_LIT : C_LIGHT;
-    p_fill(x, y, w, h, C_BG);
-    p_fill(x, y, w - 2, 1, C_DARK2); p_fill(x, y, 1, h - 2, C_DARK2);          /* outer dark line */
-    p_fill(x + 1, y + 1, w - 3, 1, C_BG); p_fill(x + 1, y + 1, 1, h - 3, C_BG);
-    p_fill(x + 2, y + 2, w - 5, 2, light); p_fill(x + 2, y + 2, 2, h - 5, light);
-    p_fill(x + 4, y + 4, w - 7, h - 7, face);
-    p_fill(x + w - 3, y + 2, 1, h - 4, C_BG); p_fill(x + 2, y + h - 3, w - 4, 1, C_BG);
-    p_fill(x + w - 1, y, 1, h, C_DARK); p_fill(x, y + h - 1, w, 1, C_DARK);
-}
-/* text in the Toaster's small capitals (ink only, so it sits on anything); returns the width */
-static int p_textw(const char *s) {
-    int w = 0; char nm[16];
-    for (; *s; s++) {
-        if (*s == ' ') { w += 5; continue; }
-        _snprintf(nm, sizeof nm, "f_s_%c", toupper((unsigned char)*s));
-        const piece_t *p = piece(nm); w += p ? p->w : 8;
-    }
-    return w;
-}
-static void p_text(int x, int y, const char *s) {
-    char nm[16]; char fallback[2] = { 0, 0 };
-    for (; *s; s++) {
-        if (*s == ' ') { x += 5; continue; }
-        _snprintf(nm, sizeof nm, "f_s_%c", toupper((unsigned char)*s));
-        const piece_t *p = piece(nm);
-        if (p) { p_blit(p, x, y, BL_INK); x += p->w; }
-        else {                                            /* no such letter on the panel: a plain glyph, no antialiasing (the panel is enlarged later) */
-            GdiFlush(); HGDIOBJ of = SelectObject(g_pdc, g_pfont); SetBkMode(g_pdc, TRANSPARENT); SetTextColor(g_pdc, RGB(0, 0, 0));
-            fallback[0] = *s; TextOutA(g_pdc, x, y - 1, fallback, 1); SelectObject(g_pdc, of); GdiFlush(); x += 8;
-        }
-    }
-}
-static void p_text_centred(int x, int y, int w, const char *s) { p_text(x + (w - p_textw(s)) / 2, y, s); }
-/* a section header as on the panel: -NAME- with a line out to the right (fallback drawing) */
-static void p_header(int x, int y, int w, const char *s) {
-    p_fill(x, y + 6, 4, 2, C_DARK); int tw = p_textw(s); p_text(x + 6, y, s);
-    p_fill(x + 8 + tw, y + 6, w - tw - 8, 2, C_DARK);
-}
-
-/* hit areas, in panel pixels */
-enum { H_NONE, H_CELL, H_TAB, H_BUSP, H_BUSV, H_TAKE, H_AUTO, H_SPD, H_TBAR, H_DEAD, H_FREEZE, H_FSLOAD, H_FSSAVE };
-typedef struct { RECT r; int kind, arg; } hit_t;
-static hit_t g_hits[96]; static int g_nhits;
-static void hit_add(int x, int y, int w, int h, int kind, int arg) { if (g_nhits < 96) { SetRect(&g_hits[g_nhits].r, x, y, x + w, y + h); g_hits[g_nhits].kind = kind; g_hits[g_nhits].arg = arg; g_nhits++; } }
-
-/* The Switcher's controls that NT-Toaster cannot do yet. They stay on the panel, as inactive buttons,
-   and explain themselves when clicked or hovered. Positions measured on the real screens. */
-typedef struct { int x, y, w, h; const char *name, *what; } dead_t;
-static const dead_t g_dead31[] = {
-    { 60, 246, 90, 20, "SETUP", "the Switcher's configuration screen. NT-Toaster's settings are in the menus and in nt-toaster.ini." },
-    { 348, 298, 48, 32, "DV3", "the third framestore bus. NT-Toaster has the card's two banks, DV1 and DV2." },
-    { 348, 360, 48, 32, "DV3", "the third framestore bus. NT-Toaster has the card's two banks, DV1 and DV2." },
-    { 541, 291, 63, 22, "PAINT", "starts ToasterPaint. Not part of NT-Toaster." },
-    { 605, 291, 47, 22, "CG", "starts ToasterCG, the character generator. Not part of NT-Toaster." },
-    { 653, 291, 47, 22, "3D", "starts LightWave 3D. Not part of NT-Toaster." },
-    { 540, 318, 160, 20, "VT4000 / 100", "the framestore name and number the Switcher loaded by number. NT-Toaster loads by file: LOAD, or right-click DV1 / DV2." },
-    { 540, 388, 160, 22, "SUPERIMPOSE", "the overlay source for keying. Keying is not in NT-Toaster yet." },
-    { 540, 410, 160, 24, "SUPERIMPOSE", "the overlay's colour and level. Keying is not in NT-Toaster yet." },
-};
-static const dead_t g_dead20[] = {
-    { 44, 233, 60, 38, "PROJECT", "the Toaster 2.0's project and setup button. NT-Toaster's settings are in the menus and in nt-toaster.ini." },
-    { 108, 233, 60, 38, "TOASTERPAINT", "starts ToasterPaint. Not part of NT-Toaster." },
-    { 172, 233, 60, 38, "CHROMAFX", "starts ChromaFX, the colour-processing effects. Not part of NT-Toaster." },
-    { 236, 233, 60, 38, "CG", "starts ToasterCG, the character generator. Not part of NT-Toaster." },
-    { 300, 233, 60, 38, "3D", "starts LightWave 3D. Not part of NT-Toaster." },
-    { 44, 273, 332, 32, "OVERLAY", "the overlay (key) bus: which source is keyed over Program. Keying is not in NT-Toaster yet." },
-    { 477, 256, 206, 100, "EFFECT NAME AND FRAMESTORE", "the selected effect's name and number, the framestore load and save buttons and the key direction. The name is in the tip of each crouton." },
-    { 505, 315, 24, 20, "DIRECTION", "which way the T-bar takes the picture. NT-Toaster always goes Preview to Program." },
-};
-
-/* Where everything is on each Switcher's screen (716x484 both). The live parts are drawn over the
-   background picture at these places; the rest of the screen is the picture. */
-typedef struct {
-    int cell_x, cell_y, cell_dx, cell_dy, cell_w, cell_h;          /* the effect grid, 8 x 4 */
-    int tab_x, tab_y, tab_dx, tab_w, tab_h, ntabs;                /* the page tabs */
-    int bus_x, bus_dx, bus_w, bus_h, busp_y, busv_y, bkg_x;        /* the bus rows (bkg_x 0: no BKG button) */
-    int take_x, take_y, take_w, take_h, auto_x, auto_y, auto_w, auto_h;
-    int spd_x, spd_y, spd_dx, spd_w, spd_h;
-    int tbar_x, tbar_y, tbar_w, tbar_h, tbar_travel, slot_x, slot_y, slot_h;   /* handle at rest, its travel, the slot */
-    int frz_x, frz_y, frz_w, frz_h;                                /* FREEZE */
-    int load_x, load_y, load_w, load_h, save_x, save_y, save_w, save_h;   /* the framestore load and save controls (save_w 0: none on the panel) */
-    int tbar_lit;                                                  /* light the handle while an effect runs */
-    const dead_t *dead; int ndead;
-    const char *title;
-} panel_desc_t;
-static const panel_desc_t g_panel31 = {
-    61, 44, 80, 50, 78, 50,   237, 246, 32, 32, 20, 9,   60, 48, 48, 32, 298, 360, 0,
-    156, 414, 63, 22,  240, 414, 62, 22,   302, 414, 32, 32, 22,
-    418, 292, 82, 24, 90,  450, 286, 120,   60, 414, 80, 22,  540, 340, 160, 22,  0, 0, 0, 0,  1,
-    g_dead31, (int)(sizeof g_dead31 / sizeof g_dead31[0]), "VIDEO TOASTER 4000 3.1" };
-static const panel_desc_t g_panel20 = {
-    44, 29, 80, 50, 80, 50,   396, 233, 48, 46, 18, 6,   44, 48, 46, 32, 321, 369, 332,
-    523, 358, 64, 30,  523, 393, 64, 30,   588, 393, 32, 30, 30,
-    411, 316, 82, 20, 92,  444, 308, 120,   588, 358, 96, 30,  583, 367, 34, 40,  647, 367, 38, 40,  0,
-    g_dead20, (int)(sizeof g_dead20 / sizeof g_dead20[0]), "VIDEO TOASTER 2.0" };
-static const panel_desc_t *pd(void) { return g_gen ? &g_panel31 : &g_panel20; }
-
+static HFONT g_font, g_small, g_big;
 /* input tiles, the two monitors, the output buttons and the information strip, in window pixels */
 static RECT r_in[4], r_prog, r_prevw, r_info, r_ostat;   /* r_ostat: the line under Program that names the live outputs */
 static int g_winw = 1200, g_winh = 560;
@@ -1176,99 +984,23 @@ static void layout(void) {
     SetRect(&r_prevw, x, py, x + mw, py + mh);
     g_winw = x + mw + MARGIN; g_winh = MARGIN + H + MARGIN;
 }
-static int pages(void) { int n = (g_ncells + 31) / 32; return n < 1 ? 1 : n > 9 ? 9 : n; }
+static int pages(void) { return panel_pages(g_ncells); }
 
 static double transition_pos(void) {
     if (g_fxpos >= 0 && g_run) { int n = tc_fx_fields(g_run) - g_run_first; return g_hold.period ? (double)(g_fxpos - g_run_first) / (double)(g_hold.end > g_run_first ? g_hold.end - g_run_first : 1) * 0.5 : (double)(g_fxpos - g_run_first) / (double)(n > 0 ? n : 1); }
     return g_tbar;
 }
 
-/* Compose the panel. */
+/* Compose the panel: the shell's state goes to the panel module, which draws the Switcher's screen into the DIB. */
+static panel_cell_t g_pcells[MAXCELLS];
 static void compose_panel(void) {
-    char s[200], nm[24];
-    const panel_desc_t *P = pd();
-    g_nhits = 0;
+    for (int k = 0; k < g_ncells; k++) { memcpy(g_pcells[k].cell, g_cells[k].cell, 5); g_pcells[k].has_script = g_cells[k].has_script; g_pcells[k].has_icon = g_cells[k].has_icon; g_pcells[k].icon = g_cells[k].icon; }
+    panel_state_t st; memset(&st, 0, sizeof st);
+    st.gen = g_gen; st.page = g_page; st.sel = g_sel; st.ncells = g_ncells; st.cells = g_pcells;
+    st.main_bus = g_main; st.prev_bus = g_prev; st.speed = g_speed;
+    st.running = g_fxpos >= 0 || g_tcur >= 0; st.dragging = g_dragging; st.frozen = g_frozen && g_main == BUS_DV1; st.tbar = transition_pos();
     GdiFlush();
-    const piece_t *back = piece("panel");
-    if (back && back->w == PANEL_W && back->h == PANEL_H) p_blit(back, 0, 0, BL_OPAQUE);
-    else {                                                /* no picture of the Switcher's screen: draw the frame of it */
-        for (int i = 0; i < PANEL_W * PANEL_H; i++) g_pbits[i] = g_bg;
-        for (int k = 0; k < P->ndead; k++) { const dead_t *d = &P->dead[k]; p_button(d->x, d->y, d->w, d->h, 0); if (d->w < 100) p_text_centred(d->x, d->y + (d->h - 12) / 2, d->w, d->name); }
-        p_text_centred(60, 450, 596, P->title);
-    }
-    /* effects grid */
-    for (int k = 0; k < 32; k++) {
-        int idx = g_page * 32 + k; int x = P->cell_x + P->cell_dx * (k % 8), y = P->cell_y + P->cell_dy * (k / 8);
-        if (idx >= g_ncells) { p_fill(x, y, P->cell_w, P->cell_h, g_bg); continue; }
-        const cell_t *c = &g_cells[idx];
-        _snprintf(s, sizeof s, "cell_%s", c->cell); const piece_t *p = piece(s);
-        if (p) p_blit(p, x, y, idx == g_sel ? BL_LIT : c->has_script ? BL_OPAQUE : BL_DIM);
-        else {                                            /* no native picture: the grid file's icon in a drawn frame */
-            p_button(x, y, P->cell_w, P->cell_h, idx == g_sel);
-            if (c->has_icon) for (int j = 0; j < 40; j++) for (int i = 0; i < 70; i++) {
-                const unsigned char *q = c->icon + ((size_t)(j * 48 / 40) * 80 + (i * 80 / 70)) * 3;
-                uint32_t col = 0xFF000000u | ((uint32_t)q[2] << 16) | ((uint32_t)q[1] << 8) | q[0];
-                g_pbits[(y + 5 + j) * PANEL_W + x + 4 + i] = c->has_script ? col : dim_colour(col);
-            }
-        }
-        hit_add(x, y, P->cell_w, P->cell_h, H_CELL, k);
-    }
-    /* the inactive originals */
-    for (int k = 0; k < P->ndead; k++) hit_add(P->dead[k].x, P->dead[k].y, P->dead[k].w, P->dead[k].h, H_DEAD, k);
-    { int lit = g_frozen && g_main == BUS_DV1; const piece_t *f = piece(lit ? "freeze_lit" : "freeze");
-      if (f) p_blit(f, P->frz_x, P->frz_y, BL_OPAQUE); else if (lit) p_relight(P->frz_x, P->frz_y, P->frz_w, P->frz_h);
-      hit_add(P->frz_x, P->frz_y, P->frz_w, P->frz_h, H_FREEZE, 0);
-      hit_add(P->load_x, P->load_y, P->load_w, P->load_h, H_FSLOAD, 0);
-      if (P->save_w) hit_add(P->save_x, P->save_y, P->save_w, P->save_h, H_FSSAVE, 0); }
-    /* tabs */
-    for (int k = 0; k < P->ntabs; k++) {
-        int x = P->tab_x + P->tab_dx * k; _snprintf(nm, sizeof nm, "tab_%c", 'A' + k); const piece_t *t = piece(nm);
-        _snprintf(nm, sizeof nm, "tab_%c_lit", 'A' + k); const piece_t *tl = piece(nm);
-        if (t && k == g_page && tl) p_blit(tl, x, P->tab_y, BL_OPAQUE);
-        else if (t) p_blit(t, x, P->tab_y, k == g_page ? BL_LIT : k < pages() ? BL_OPAQUE : BL_DIM);
-        else { p_button(x, P->tab_y, P->tab_w, P->tab_h, k == g_page); char b[2] = { (char)('A' + k), 0 }; p_text_centred(x, P->tab_y + 4, P->tab_w, b); }
-        if (k < pages()) hit_add(x, P->tab_y, P->tab_w, P->tab_h, H_TAB, k);
-    }
-    /* the bus rows */
-    for (int row = 0; row < 2; row++) {
-        int y = row ? P->busv_y : P->busp_y, cur = row ? g_prev : g_main;
-        for (int k = 0; k < 7; k++) {
-            int src = k < 4 ? k + 1 : k == 4 ? BUS_DV1 : k == 5 ? BUS_DV2 : BUS_BKG, x = k < 6 ? P->bus_x + P->bus_dx * k : P->bkg_x, lit = cur == src;
-            if (k == 6 && !P->bkg_x) break;
-            if (k < 4) _snprintf(nm, sizeof nm, lit ? "bus_%d_lit" : "bus_%d", k + 1);
-            else _snprintf(nm, sizeof nm, lit ? "bus_%s_lit" : "bus_%s", k == 4 ? "DV1" : k == 5 ? "DV2" : "BKG");
-            const piece_t *b = piece(nm);
-            if (b) p_blit(b, x, y, BL_OPAQUE);
-            else if (k == 4 || k == 5) { if (lit) p_relight(x, y, P->bus_w, P->bus_h); }   /* the background shows it unlit; light it in place */
-            else {                                        /* older skin: a blank face and the digit as ink */
-                b = piece(lit ? "btn48_lit" : "btn48"); if (b) p_blit(b, x, y, BL_OPAQUE); else p_button(x, y, P->bus_w, P->bus_h, lit);
-                if (k < 4) { _snprintf(nm, sizeof nm, "f_b_%d", k + 1); const piece_t *d = piece(nm); if (d) p_blit(d, x + (P->bus_w - d->w) / 2, y + (P->bus_h - d->h) / 2, BL_INK); }
-                else p_text_centred(x, y + (P->bus_h - 12) / 2, P->bus_w, "BKG");
-            }
-            hit_add(x, y, P->bus_w, P->bus_h, row ? H_BUSV : H_BUSP, src);
-        }
-    }
-    /* take, auto, speeds */
-    { const piece_t *t = piece("take"); if (t) p_blit(t, P->take_x, P->take_y, BL_OPAQUE); else { p_button(P->take_x, P->take_y, P->take_w, P->take_h, 0); p_text_centred(P->take_x, P->take_y + 5, P->take_w, "TAKE"); } hit_add(P->take_x, P->take_y, P->take_w, P->take_h, H_TAKE, 0); }
-    { const piece_t *a = piece(g_fxpos >= 0 ? "auto_lit" : "auto"); if (a) p_blit(a, P->auto_x, P->auto_y, BL_OPAQUE); else { p_button(P->auto_x, P->auto_y, P->auto_w, P->auto_h, g_fxpos >= 0); p_text_centred(P->auto_x, P->auto_y + 5, P->auto_w, "AUTO"); } hit_add(P->auto_x, P->auto_y, P->auto_w, P->auto_h, H_AUTO, 0); }
-    for (int k = 0; k < 3; k++) {
-        int x = P->spd_x + P->spd_dx * k, lit = g_speed == "SMF"[k];
-        _snprintf(nm, sizeof nm, lit ? "spd_%c_lit" : "spd_%c", "SMF"[k]); const piece_t *b = piece(nm);
-        if (b) p_blit(b, x, P->spd_y, BL_OPAQUE);
-        else {
-            b = piece(lit ? "spd_lit" : "spd"); if (b) p_blit(b, x, P->spd_y, BL_OPAQUE); else p_button(x, P->spd_y, P->spd_w, P->spd_h, lit);
-            char ch[2] = { "SMF"[k], 0 }; p_text_centred(x, P->spd_y + 5, P->spd_w, ch);
-        }
-        hit_add(x, P->spd_y, P->spd_w, P->spd_h, H_SPD, k);
-    }
-    /* the T-bar: the slot runs the whole way, the handle rides over it */
-    { const piece_t *slot = piece("tbar_slot"), *hd = piece("tbar_handle");
-      double pos = transition_pos(); int hy = P->tbar_y + (int)(pos * P->tbar_travel);
-      int top = P->slot_y < P->tbar_y ? P->slot_y : P->tbar_y, bottom = P->slot_y + P->slot_h > P->tbar_y + P->tbar_travel + P->tbar_h ? P->slot_y + P->slot_h : P->tbar_y + P->tbar_travel + P->tbar_h;
-      p_fill(P->tbar_x, top, P->tbar_w, bottom - top, g_bg);
-      if (slot) p_blit(slot, P->slot_x, P->slot_y, BL_OPAQUE); else p_fill(P->slot_x + 5, P->slot_y, 6, P->slot_h, C_DARK);
-      if (hd) p_blit(hd, P->tbar_x, hy, (P->tbar_lit && (g_dragging || g_tcur >= 0 || g_fxpos >= 0)) ? BL_LITFACE : BL_OPAQUE); else p_button(P->tbar_x, hy, P->tbar_w, P->tbar_h, g_dragging);
-      hit_add(P->tbar_x, top, P->tbar_w, bottom - top, H_TBAR, 0); }
+    panel_compose(g_panel, &st, g_pbits);
 }
 
 static void blit_pic(HDC dc, const RECT *r, const tc_rgba *bgra) {
@@ -1325,7 +1057,7 @@ static void paint(HWND hwnd, HDC wdc) {
     /* the panel: at the TV aspect through the row resampler, then enlarged by a whole number without filtering */
     compose_panel();
     { HDC src = g_pdc; int sh = PANEL_H;
-      if (g_tv) { resample_tv(); src = g_tvdc; sh = TV_H; }
+      if (g_tv) { resample_tv(); src = g_tvdc; sh = PANEL_TV_H; }
       if (g_scale == 1) BitBlt(dc, g_px, g_py, PANEL_W, sh, src, 0, 0, SRCCOPY);
       else { SetStretchBltMode(dc, COLORONCOLOR); StretchBlt(dc, g_px, g_py, PANEL_W * g_scale, sh * g_scale, src, 0, 0, PANEL_W, sh, SRCCOPY); } }
     /* the information strip under it: status, the transition bar, the card */
@@ -1393,17 +1125,12 @@ static void snapshot(HWND hwnd, const char *path) {
 }
 
 static int hit(const RECT *r, int x, int y) { POINT p = { x, y }; return PtInRect(r, p); }
-static const hit_t *panel_hit(int wx, int wy) {
+static const panel_hit_t *shell_hit(int wx, int wy) {
     int x = (wx - g_px) / g_scale, y = (int)((wy - g_py) * (double)PANEL_H / panel_hpx());
     if (wx < g_px || wy < g_py) return NULL;
-    for (int k = g_nhits - 1; k >= 0; k--) if (hit(&g_hits[k].r, x, y)) return &g_hits[k];   /* the last added wins: live controls over inactive areas */
-    return NULL;
+    return panel_hit(g_panel, x, y);
 }
-static void tbar_from_mouse(int wy) {
-    double y = (wy - g_py) * (double)PANEL_H / panel_hpx();
-    double t = (y - (pd()->tbar_y + pd()->tbar_h / 2)) / (double)pd()->tbar_travel;
-    g_tbar = t < 0 ? 0 : t > 1 ? 1 : t;
-}
+static void tbar_from_mouse(int wy) { g_tbar = panel_tbar_from_y(g_gen, (wy - g_py) * (double)PANEL_H / panel_hpx()); }
 
 /* what the tip says for the thing under the pointer; empty for nothing */
 static void tip_for(int x, int y, char *s, int cap) {
@@ -1411,10 +1138,10 @@ static void tip_for(int x, int y, char *s, int cap) {
     for (int i = 0; i < 4; i++) if (hit(&r_in[i], x, y)) { _snprintf(s, cap, "Input %d: %s\nClick: on Preview.  Right-click: choose a source.  Or drop a file here.", i + 1, source_label(&g_in[i], lb, sizeof lb)); return; }
     if (hit(&r_prog, x, y) || hit(&r_ostat, x, y)) { strncpy(s, "Program, the card's output. Right-click: its own window (O), record (F9), stream (F10), NDI, sound (A).", cap - 1); s[cap - 1] = 0; return; }
     if (hit(&r_prevw, x, y)) { strncpy(s, "Preview, the card's other output. Right-click: its own window (Shift+O).", cap - 1); s[cap - 1] = 0; return; }
-    const hit_t *h = panel_hit(x, y);
+    const panel_hit_t *h = shell_hit(x, y);
     if (!h) return;
     switch (h->kind) {
-    case H_CELL: {
+    case PH_CELL: {
         int idx = g_page * 32 + h->arg; if (idx >= g_ncells) break;
         const cell_t *c = &g_cells[idx]; char have[8] = "", path[MAX_PATH]; int n = 0;
         for (int k = 0; k < 3; k++) if (find_script(c->cell, "SMF"[k], path)) { have[n++] = "SMF"[k]; have[n++] = ' '; }
@@ -1422,21 +1149,21 @@ static void tip_for(int x, int y, char *s, int cap) {
         _snprintf(s, cap, "%s   %s\n%s", c->cell, c->label, n ? (n > 1 ? "recorded at " : "recorded at ") : "no recording yet");
         if (n) strncat(s, have, cap - strlen(s) - 1);
         break; }
-    case H_TAB: _snprintf(s, cap, "Effects page %c (PgUp / PgDn)", 'A' + h->arg); break;
-    case H_BUSP: if (h->arg == BUS_BKG) strncpy(s, "BKG: the background matte on Program (key B)", cap - 1);
+    case PH_TAB: _snprintf(s, cap, "Effects page %c (PgUp / PgDn)", 'A' + h->arg); break;
+    case PH_BUSP: if (h->arg == BUS_BKG) strncpy(s, "BKG: the background matte on Program (key B)", cap - 1);
                  else if (h->arg >= BUS_DV1) _snprintf(s, cap, "DV%d, framestore bank %d, on Program (key %d)%s%s.  Right-click: load a framestore file into it, or save it as one.", h->arg - 4, h->arg - 4, h->arg, g_fsname[h->arg - BUS_DV1][0] ? ". It holds " : "", g_fsname[h->arg - BUS_DV1]);
                  else _snprintf(s, cap, "Input %d on Program (key %d).  B: the background matte.", h->arg, h->arg); break;
-    case H_BUSV: if (h->arg == BUS_BKG) strncpy(s, "BKG: the background matte on Preview (key N)", cap - 1);
+    case PH_BUSV: if (h->arg == BUS_BKG) strncpy(s, "BKG: the background matte on Preview (key N)", cap - 1);
                  else if (h->arg >= BUS_DV1) _snprintf(s, cap, "DV%d, framestore bank %d, on Preview (key %c)%s%s.  Right-click: load a framestore file into it, or save it as one.", h->arg - 4, h->arg - 4, "TY"[h->arg - BUS_DV1], g_fsname[h->arg - BUS_DV1][0] ? ". It holds " : "", g_fsname[h->arg - BUS_DV1]);
                  else _snprintf(s, cap, "Input %d on Preview (key %c).  N: the background matte.", h->arg, "QWER"[h->arg - 1]); break;
-    case H_FREEZE: strncpy(s, g_frozen && g_main == BUS_DV1 ? "FREEZE is on: Program shows the frozen picture in DV1. Click to put the old source back." : "FREEZE: grab the Program picture into DV1 and show it (key Z).", cap - 1); break;
-    case H_FSLOAD: strncpy(s, "Load a Toaster framestore file (1.0 or 2.0 / 4000 form) into DV1. Right-click DV2 to load into DV2.", cap - 1); break;
-    case H_FSSAVE: strncpy(s, "Save DV1 as a Toaster framestore file, in the 2.0 / 4000 or the 1.0 form.", cap - 1); break;
-    case H_TAKE: strncpy(s, "TAKE: cut Preview to Program (Enter)", cap - 1); break;
-    case H_AUTO: strncpy(s, "AUTO: run the selected effect (Space). On a holding effect, AUTO again takes it off.", cap - 1); break;
-    case H_SPD: _snprintf(s, cap, "%s (key %c)", h->arg == 0 ? "Slow" : h->arg == 1 ? "Medium" : "Fast", "SMF"[h->arg]); break;
-    case H_TBAR: strncpy(s, "T-bar: drag to run the effect by hand. Let go at the bottom to finish, at the top to cancel.", cap - 1); break;
-    case H_DEAD: _snprintf(s, cap, "%s: %s", pd()->dead[h->arg].name, pd()->dead[h->arg].what); break;
+    case PH_FREEZE: strncpy(s, g_frozen && g_main == BUS_DV1 ? "FREEZE is on: Program shows the frozen picture in DV1. Click to put the old source back." : "FREEZE: grab the Program picture into DV1 and show it (key Z).", cap - 1); break;
+    case PH_FSLOAD: strncpy(s, "Load a Toaster framestore file (1.0 or 2.0 / 4000 form) into DV1. Right-click DV2 to load into DV2.", cap - 1); break;
+    case PH_FSSAVE: strncpy(s, "Save DV1 as a Toaster framestore file, in the 2.0 / 4000 or the 1.0 form.", cap - 1); break;
+    case PH_TAKE: strncpy(s, "TAKE: cut Preview to Program (Enter)", cap - 1); break;
+    case PH_AUTO: strncpy(s, "AUTO: run the selected effect (Space). On a holding effect, AUTO again takes it off.", cap - 1); break;
+    case PH_SPD: _snprintf(s, cap, "%s (key %c)", h->arg == 0 ? "Slow" : h->arg == 1 ? "Medium" : "Fast", "SMF"[h->arg]); break;
+    case PH_TBAR: strncpy(s, "T-bar: drag to run the effect by hand. Let go at the bottom to finish, at the top to cancel.", cap - 1); break;
+    case PH_DEAD: _snprintf(s, cap, "%s: %s", panel_dead_name(g_gen, h->arg), panel_dead_what(g_gen, h->arg)); break;
     }
     s[cap - 1] = 0;
 }
@@ -1766,7 +1493,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         for (int i = 0; i < 4; i++) if (hit(&r_in[i], x, y)) source_menu(hwnd, i, x, y);
         if (hit(&r_prog, x, y) || hit(&r_ostat, x, y)) output_menu(hwnd, 0, x, y);
         else if (hit(&r_prevw, x, y)) output_menu(hwnd, 1, x, y);
-        else { const hit_t *h = panel_hit(x, y); if (h && (h->kind == H_BUSP || h->kind == H_BUSV) && (h->arg == BUS_DV1 || h->arg == BUS_DV2)) fs_menu(hwnd, h->arg - BUS_DV1, x, y); }
+        else { const panel_hit_t *h = shell_hit(x, y); if (h && (h->kind == PH_BUSP || h->kind == PH_BUSV) && (h->arg == BUS_DV1 || h->arg == BUS_DV2)) fs_menu(hwnd, h->arg - BUS_DV1, x, y); }
         return 0;
     }
     case WM_INITMENUPOPUP: menu_sync(); return 0;
@@ -1802,21 +1529,21 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         int x = GET_X_LPARAM(lp), y = GET_Y_LPARAM(lp);
         g_tip_on = 0;
         for (int k = 0; k < 4; k++) if (hit(&r_in[k], x, y)) set_bus(1, k + 1);        /* click a tile: put it on Preview */
-        const hit_t *h = panel_hit(x, y);
+        const panel_hit_t *h = shell_hit(x, y);
         if (!h) return 0;
         switch (h->kind) {
-        case H_CELL: if (g_page * 32 + h->arg < g_ncells) select_cell(g_page * 32 + h->arg); break;
-        case H_TAB: g_page = h->arg; break;
-        case H_BUSP: set_bus(0, h->arg); break;
-        case H_BUSV: set_bus(1, h->arg); break;
-        case H_TAKE: do_take(); break;
-        case H_AUTO: do_auto(); break;
-        case H_SPD: set_speed("SMF"[h->arg]); break;
-        case H_DEAD: status("%s: %s", pd()->dead[h->arg].name, pd()->dead[h->arg].what); break;
-        case H_FREEZE: do_freeze(); break;
-        case H_FSLOAD: fs_load(hwnd, 0); break;
-        case H_FSSAVE: fs_save(hwnd, 0); break;
-        case H_TBAR:
+        case PH_CELL: if (g_page * 32 + h->arg < g_ncells) select_cell(g_page * 32 + h->arg); break;
+        case PH_TAB: g_page = h->arg; break;
+        case PH_BUSP: set_bus(0, h->arg); break;
+        case PH_BUSV: set_bus(1, h->arg); break;
+        case PH_TAKE: do_take(); break;
+        case PH_AUTO: do_auto(); break;
+        case PH_SPD: set_speed("SMF"[h->arg]); break;
+        case PH_DEAD: status("%s: %s", panel_dead_name(g_gen, h->arg), panel_dead_what(g_gen, h->arg)); break;
+        case PH_FREEZE: do_freeze(); break;
+        case PH_FSLOAD: fs_load(hwnd, 0); break;
+        case PH_FSSAVE: fs_save(hwnd, 0); break;
+        case PH_TBAR:
             if (g_fxpos < 0) {
                 if (!g_tfx && g_sel < 0) {             /* no effect chosen: the bar does Smooth Fade (2.0: A48) or the first captured effect */
                     int pick = -1;
@@ -1943,7 +1670,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
     { BITMAPINFO bi; memset(&bi, 0, sizeof bi); bi.bmiHeader.biSize = sizeof bi.bmiHeader; bi.bmiHeader.biWidth = PANEL_W; bi.bmiHeader.biHeight = -PANEL_H;
       bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
       HDC sdc = GetDC(NULL); g_pdc = CreateCompatibleDC(sdc); g_pbmp = CreateDIBSection(g_pdc, &bi, DIB_RGB_COLORS, (void **)&g_pbits, NULL, 0); SelectObject(g_pdc, g_pbmp);
-      bi.bmiHeader.biHeight = -TV_H; g_tvdc = CreateCompatibleDC(sdc); g_tvbmp = CreateDIBSection(g_tvdc, &bi, DIB_RGB_COLORS, (void **)&g_tvbits, NULL, 0); SelectObject(g_tvdc, g_tvbmp); ReleaseDC(NULL, sdc); }
+      bi.bmiHeader.biHeight = -PANEL_TV_H; g_tvdc = CreateCompatibleDC(sdc); g_tvbmp = CreateDIBSection(g_tvdc, &bi, DIB_RGB_COLORS, (void **)&g_tvbits, NULL, 0); SelectObject(g_tvdc, g_tvbmp); ReleaseDC(NULL, sdc); }
     for (int n = 0; n < 4; n++) g_in[n].thread = CreateThread(NULL, 0, input_thread, &g_in[n], 0, NULL);
     HANDLE mixer = CreateThread(NULL, 0, mixer_thread, NULL, 0, NULL);
 
@@ -1965,7 +1692,6 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
     g_font = CreateFontA(16, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, ANSI_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
     g_small = CreateFontA(13, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, ANSI_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
     g_big = CreateFontA(24, 0, 0, 0, FW_BOLD, 0, 0, 0, ANSI_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
-    g_pfont = CreateFontA(11, 0, 0, 0, FW_BOLD, 0, 0, 0, ANSI_CHARSET, 0, 0, NONANTIALIASED_QUALITY, 0, "Segoe UI");
     ShowWindow(hwnd, show); UpdateWindow(hwnd);
 
     LARGE_INTEGER freq, now, start; QueryPerformanceFrequency(&freq); QueryPerformanceCounter(&start);

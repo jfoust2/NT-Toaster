@@ -61,6 +61,12 @@ pixel aspect counts (a 720x480 DV file is 4:3 and fills the raster).
 
 ## The look
 
+The Switcher's screen is composed by `shell/panel.c`, a module with no window system in it: it loads a skin,
+composes the screen for a state (card, page, selection, buses, speed, running, frozen, T-bar) into any 716x484
+pixel buffer, answers what is under a point, turns a T-bar drag into a position and resamples to the TV
+aspect. The Win32 shell draws through it, and an OBS dock can draw the same pixels.
+
+
 Each card shows its own Switcher's screen: the Toaster 2.0 Switcher for the original card, the Toaster 4000
 Switcher (3.1) for the 4000 card, both 716x484. `skin/vtshots20.py` and `skin/vtshots31.py` photograph the
 emulated Switchers at native resolution in several states through the emulator's control port (pages,
