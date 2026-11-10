@@ -81,6 +81,19 @@ const tc_rgba *tc_card_preview(const tc_card *c) { return c->preview; }
 const tc_regs *tc_card_regs(const tc_card *c) { return &c->regs; }
 tc_stats tc_card_stats(const tc_card *c) { return c->stats; }
 
+int tc_card_port_byte(tc_card *c, tc_header h, const uint8_t *lines, int card_pixel) {
+    tc_line_info info; tc_header_kind(h, &info);
+    if (info.kind != TC_LINE_READ || info.line < 0 || info.line >= TC_LINES || card_pixel < 0) return -1;
+    int quad = card_pixel / 4; if (quad * 4 + 3 >= TC_LINE_PIXELS) return -1;
+    uint8_t hi = 0, lo = 0;                           /* the quad's label: I line = high nibble, B line = low, bit 15 first */
+    for (int j = 0; j < 4; j++) { uint8_t v = lines[quad * 4 + j]; hi |= (uint8_t)(((v >> 3) & 1) << (3 - j)); lo |= (uint8_t)(((v >> 2) & 1) << (3 - j)); }
+    int p = ((hi << 4) | lo) * 4 + info.pixel;
+    const tc_framestore *fs = tc_card_banks(c);
+    uint8_t byte = p < TC_LINE_PIXELS ? fs->data[read_bank(c)][info.complemented ? 1 : 0][info.line][p] : 0;
+    c->stats.port_bytes++;
+    return byte;
+}
+
 /* ---- banks ---------------------------------------------------------------------------------- */
 
 static int write_bank(const tc_card *c) { return tc_obr(&c->regs) ? 1 : 0; }

@@ -55,8 +55,16 @@ TC_API void tc_card_settle(tc_card *c);            /* encode pending grabs into 
 TC_API const tc_framestore *tc_card_banks_raw(const tc_card *c);   /* banks as stored, pending grabs not encoded */
 
 /* Statistics (tests) */
-typedef struct tc_stats { uint64_t fields, elh_lines, write_lines, read_requests, record_fields, frames; } tc_stats;
+typedef struct tc_stats { uint64_t fields, elh_lines, write_lines, read_requests, record_fields, frames, port_bytes; } tc_stats;
 TC_API tc_stats tc_card_stats(const tc_card *c);
+
+/* The card's answer on the parallel port while the beam is on a read-request line: `h` is that line's
+ * header, `lines` the line's card-line values (tc_lines_of of each hi-res pixel from the card's pixel 0,
+ * TC_LINE_PIXELS of them), `card_pixel` the hi-res pixel the beam is at, counted from the card's pixel 0
+ * and already less the read pipeline (TC_READ_PIPELINE_PIXELS). Returns the byte, or -1 when the line is
+ * not a read request or the beam is before the data (port of Copperline's port_byte). */
+#define TC_READ_PIPELINE_PIXELS 40
+TC_API int tc_card_port_byte(tc_card *c, tc_header h, const uint8_t *lines, int card_pixel);
 
 #ifdef __cplusplus
 }
