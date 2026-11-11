@@ -49,6 +49,10 @@ TC_API int tc_card_end_field(tc_card *c);
 
 TC_API const tc_rgba *tc_card_program(const tc_card *c);
 TC_API const tc_rgba *tc_card_preview(const tc_card *c);
+/* Audio follows video: how much of the last composed Program came from each video input, 0..1 each (a wipe,
+ * DVE or key by picture area, a dissolve by mix level; an input digitised live through the framestore counts
+ * as that input). The rest of the picture is framestore stills, matte or black. */
+TC_API void tc_card_program_shares(const tc_card *c, float shares[TC_INPUTS]);
 TC_API const tc_regs *tc_card_regs(const tc_card *c);
 TC_API tc_framestore *tc_card_banks(tc_card *c);   /* pending grabs are encoded first */
 TC_API void tc_card_settle(tc_card *c);            /* encode pending grabs into the banks now */

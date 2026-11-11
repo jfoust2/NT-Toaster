@@ -29,6 +29,9 @@ struct tc_card {
     int active;
     int preview_overlay;
     int live;
+    int live_input;                         /* the input being digitised, -1 = none (for the shares) */
+    int rec_bank, rec_bank_prev;            /* the bank digitised into this field and the field before, -1 = none */
+    float shares[TC_INPUTS];                /* tc_card_program_shares */
     int dve_on;
     tc_dve *dve;
     /* grabs waiting to be encoded into a bank, and decoded bank caches (picture + rows below) */
@@ -45,6 +48,7 @@ struct tc_card {
 static tc_rgba *pic_alloc(size_t rows) { return (tc_rgba *)calloc((size_t)TC_PICTURE_W * rows, sizeof(tc_rgba)); }
 static tc_rgba black(void) { return 0xFF000000u; }
 static void copy_pic(tc_rgba *dst, const tc_rgba *src) { memcpy(dst, src, sizeof(tc_rgba) * TC_PICTURE_PIXELS); }
+static int read_bank(const tc_card *c);
 static void fill(tc_rgba *out, tc_rgba v) { for (size_t i = 0; i < TC_PICTURE_PIXELS; i++) out[i] = v; }
 
 tc_card *tc_card_create(tc_generation gen) {
@@ -59,6 +63,7 @@ tc_card *tc_card_create(tc_generation gen) {
     c->a = pic_alloc(TC_PICTURE_H); c->b = pic_alloc(TC_PICTURE_H); c->src = pic_alloc(TC_PICTURE_H); c->src2 = pic_alloc(TC_PICTURE_H);
     c->key = (uint8_t *)calloc(TC_PICTURE_PIXELS, 1);
     c->codes = (int8_t *)calloc(TC_PICTURE_PIXELS, 1);
+    c->live_input = c->rec_bank = c->rec_bank_prev = -1;
     c->noise = 0x12345678u;   /* the fork's seed, so snow is bit-identical */
     fill(c->program, black()); fill(c->preview, black()); fill(c->last_program, black());
     return c;
@@ -344,6 +349,27 @@ static void bus_picture(tc_card *c, tc_mux mux, int latched, tc_rgba *out) {
     }
 }
 
+/* The fraction of a fader bus's pixels from each mux position (latch mode: by the latch codes). */
+static void bus_shares(const tc_card *c, tc_mux mux, int latched, float w[8]) {
+    memset(w, 0, 8 * sizeof *w);
+    if (!(latched && mux == TC_MUX_SEVEN)) { w[mux] = 1.0f; return; }
+    unsigned n[8] = { 0 };
+    for (size_t i = 0; i < TC_PICTURE_PIXELS; i++) n[c->codes[i] < 0 ? 7 : c->codes[i]]++;
+    for (int k = 0; k < 8; k++) w[k] = (float)n[k] / (float)TC_PICTURE_PIXELS;
+}
+/* Program's share per input from the two buses' shares and the B bus's share of the mix. A framestore bank
+ * counts as the input being digitised when it shows that input live: bank 0 passed through, or the bank
+ * that was grabbed in the field before (continuous digitising); a bank grabbed once is a still. */
+static void program_shares(tc_card *c, const float wa[8], const float wb[8], float fb) {
+    for (int k = 0; k < TC_INPUTS; k++) c->shares[k] = (1.0f - fb) * wa[k] + fb * wb[k];
+    if (c->live_input < 0) return;
+    for (int bank = 0; bank < 2; bank++) {
+        if (!((bank == 0 && c->live) || bank == c->rec_bank_prev)) continue;
+        c->shares[c->live_input] += (1.0f - fb) * wa[TC_MUX_DAC0 + bank] + fb * wb[TC_MUX_DAC0 + bank];
+    }
+}
+void tc_card_program_shares(const tc_card *c, float shares[TC_INPUTS]) { memcpy(shares, c->shares, sizeof c->shares); }
+
 /* ---- fader ---------------------------------------------------------------------------------- */
 
 static tc_rgba blend(tc_rgba pa, tc_rgba pb, uint8_t k) {
@@ -400,7 +426,7 @@ static void record_input(tc_card *c) {
         c->abse_fields = 0;
     }
     source_picture(c, is, ROLE_IS, c->pending[bank]);
-    c->has_pending[bank] = 1;
+    c->has_pending[bank] = 1; c->rec_bank = bank;
     invalidate(c, bank);
     c->stats.record_fields++;
 }
@@ -411,10 +437,13 @@ static void produce_outputs(tc_card *c) {
     c->dve_on = !tc_linp(&c->regs) && !tc_lut(&c->regs);
     if (c->dve_on) tc_dve_read_field(c->dve, c->gen, c->field_hdr, c->field_has, c->field_px);
     bus_picture(c, am, amwipe, c->a);
+    float wa[8], wb[8] = { 0 }, fb = 0.0f;
+    bus_shares(c, am, amwipe, wa);
     if (bm == am && bmwipe == amwipe) {
         copy_pic(c->program, c->a);
     } else {
         bus_picture(c, bm, bmwipe, c->b);
+        bus_shares(c, bm, bmwipe, wb);
         uint8_t cd = tc_cd(&c->regs);
         tc_cds cds = tc_cds_mode(&c->regs);
         int flat = 1;
@@ -438,7 +467,10 @@ static void produce_outputs(tc_card *c) {
         } else {
             for (size_t i = 0; i < TC_PICTURE_PIXELS; i++) c->program[i] = blend(c->a[i], c->b[i], c->key[i]);
         }
+        if (flat) fb = cd / 255.0f;
+        else { double s = 0; for (size_t i = 0; i < TC_PICTURE_PIXELS; i++) s += c->key[i]; fb = (float)(s / (255.0 * TC_PICTURE_PIXELS)); }
     }
+    program_shares(c, wa, wb, fb);
     if (pv == TC_MUX_SEVEN) copy_pic(c->preview, c->program);
     else source_picture(c, pv, ROLE_PREVIEW, c->preview);
     if (c->preview_overlay && tc_useron(&c->regs)) overlay_interface(c, c->preview);
@@ -452,6 +484,8 @@ int tc_card_end_field(tc_card *c) {
     int record = c->record_lines > 0;
     c->record_lines = 0;
     c->live = record && tc_abse(&c->regs);
+    { tc_mux is = tc_is(&c->regs); c->live_input = (record || c->live) && is <= TC_MUX_VID3 ? (int)is : -1; }
+    c->rec_bank_prev = c->rec_bank; c->rec_bank = -1;
     c->odd_field = !c->odd_field;
     int frame_done = !c->odd_field;
     if (frame_done && c->active) produce_outputs(c);
