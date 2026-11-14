@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Check the bus rewrite of the C player: an effect recorded on inputs 1/2, played with the buses on other
 inputs, must give the pictures of the same effect recorded on those inputs.
 

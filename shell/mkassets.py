@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Build grid20.dat for the NT-Toaster shell from the user's Toaster 2.0 install: for each of the 192
 grid cells its label, effect file name and the 80x48 button icon (2 planes, word-interleaved, at offset
 0x130 of the effect module). Nothing from NewTek ships with NT-Toaster; this runs on the user's files.

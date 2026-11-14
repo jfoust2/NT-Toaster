@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Smoke tests for tc_card: synthetic fields drive the muxes and fader. */
 #include "../tc_card.h"
 #include <stdio.h>

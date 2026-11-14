@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Check libtoastercard's composite encoder against a real Toaster framestore.
 
 Usage: framestore_roundtrip.py FRAMESTORE_FILE DECODED_PNG

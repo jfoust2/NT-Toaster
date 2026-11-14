@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Build grid31.dat for the NT-Toaster shell from the user's Toaster 3.1 install: the project file gives each
 grid cell's effect file and label (288 cells, grids A..I), and the 80x48 button picture comes out of the
 effect module the same way as on 2.0 (2 planes, word-interleaved; the offset is searched for when it is

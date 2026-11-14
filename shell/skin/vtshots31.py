@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Native-resolution pictures of the Toaster 3.1 Switcher panel in several states, for the NT-Toaster skin.
 
 Boots the emulated A4000 with the Switcher (config a4000-toaster31-trace.toml), drives it by ARexx

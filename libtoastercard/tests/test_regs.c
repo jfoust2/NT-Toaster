@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Unit tests for tc_regs: transcribed from Copperline's regs.rs tests plus header kinds
  * observed in emulator logs (2.0/3.0/3.90 share EH0 R=8E00 G=7400 B=0000 I=0F00). */
 #include "../tc_regs.h"

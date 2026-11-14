@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Unit tests for tc_framestore. */
 #include "../tc_framestore.h"
 #include <stdio.h>

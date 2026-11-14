@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Batch-capture Toaster 3.1 effects (4000 card) from the oracle: boot Copperline as an A4000 with the
 Switcher 3.1, and for every cell of one grid page: reset the buses (Main = input 1, Preview = input 2),
 select the cell, read its name and status, set the speed, AUTO, wait for the transition to finish.

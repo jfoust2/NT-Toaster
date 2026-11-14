@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* toaster-ndi: the NDI side of WinUAE's Toaster card, as its own program.
  *
  * WinUAE (GPL) knows nothing of NDI: with `toaster_ndi=Name` it starts this helper and writes the card's

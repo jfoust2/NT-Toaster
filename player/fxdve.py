@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Analyse a trajectory DVE in a 2.0 trace: per field the output rows carrying picture quads, the framestore
 line addresses they map to, the source quads the labels name, and the burst registers.
 Usage: fxdve.py TRACE.gz T0 T1 [--dump FIELD]   (T0..T1 = fields; --dump prints one field's full map)"""

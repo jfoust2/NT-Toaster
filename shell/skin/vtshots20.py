@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Native-resolution pictures of the Toaster 2.0 Switcher panel in several states, for the NT-Toaster skin.
 
 Boots the emulated A3000 with the 2.0 Switcher (config a3000-toaster20-trace.toml), drives it by ARexx

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* libtoastercard — effect field scripts (see tc_fx.h). */
 #include "tc_fx.h"
 #include <stdio.h>

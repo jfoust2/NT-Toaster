@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* libtoastercard — card input lines from a pixel colour (see tc_lines.h). */
 #include "tc_lines.h"
 

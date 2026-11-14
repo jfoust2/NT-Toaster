@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* NT-Toaster — NDI in and out through the NDI runtime, loaded at run time.
  *
  * Nothing from the NDI SDK is compiled in: the functions are fetched from Processing.NDI.Lib.x64.dll

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Effect field scripts (FXS): the control fields a Toaster effect sends to the card, recorded from a
 Copperline trace of the real Switcher and played back into libtoastercard.
 

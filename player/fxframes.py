@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Compare the frames the Switcher actually showed (from a trace) with the AFX decoder's frames.
 Usage: fxframes.py EFFECT TRACE.gz T0 [--out DIR]
 Frame k is expected at field T0+2+k (SLOW/FAST). Codes are mapped back to palette indexes."""

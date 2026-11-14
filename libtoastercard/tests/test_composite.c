@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Unit tests for tc_composite, transcribed from Copperline's composite.rs tests. */
 #include "../tc_composite.h"
 #include <stdio.h>

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* libtoastercard — digital video effects: the per-line / per-quad address map.
  *
  * Port of Copperline's src/toaster/dve.rs (GPL-3.0-or-later). With EH0 LINP (and LUT) clear the

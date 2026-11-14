@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Show where a bus-rewritten effect differs from the same effect recorded on other inputs (see fxremapcheck.py).
 
 Usage: fxremapdiff.py DIR_12 DIR_OTHER MAIN PREV [NAME.fxs ...] [--out DIR]

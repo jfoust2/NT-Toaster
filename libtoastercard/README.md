@@ -40,8 +40,10 @@ Verified 2026-11-09 against Copperline field traces (`C:/claude/toaster/work/tra
   per-context decodes restored): banks and both outputs CRC-exact in all 1324 frames.
 * **Original 1990 card**, Toaster 2.0 from power-on through a wipe, a framestore load (FMLD 53), a
   TAKE and a second wipe, stills on the inputs (`t20-full.tctr.gz`, replayed with `--gen original`
-  because the fork writes the trace header's generation flag before the config selects the card):
-  banks and both outputs CRC-exact in all 1351 frames.
+  because the fork of the day wrote the trace header's generation flag before the config selected
+  the card; since 2026-11-12 the header is written with the first record and carries the right
+  flag, and a fresh power-on trace of the same software, `t20-hdr0.tctr.gz`, replays without the
+  override: 710 frames CRC-exact): banks and both outputs CRC-exact in all 1351 frames.
 * Switcher 4.06 from power-on through the "Blinds 3 Expand" ALGO DVE (`t42-blinds-full.tctr.gz`):
   banks and both outputs CRC-exact in all 2069 frames, the 15 DVE frames included. The same
   frames match Video Toaster Reborn's native render of the crouton visually frame by frame

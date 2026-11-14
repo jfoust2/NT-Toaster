@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Feed the first N fields of a v2 trace into the card and print its stats/regs (debug aid)."""
 import ctypes, struct, sys, gzip, os, zlib
 here = os.path.dirname(os.path.abspath(__file__))

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* libtoastercard — Toaster framestore files in and out of a bank.
  *
  * A framestore file is the card's own sample stream: two interlaced frames of 8-bit 4 fsc composite

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Capture and split one Toaster 3.1 grid page at one speed, getting past cells that hang.
 
 Usage: fxrun31.py PAGE SPEED [--cells A11,...] [--skip-loops]

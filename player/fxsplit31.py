@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Split a Toaster 3.1 batch trace (fxbatch31.py, 4000 card) into one FXS3 field script per effect,
 verifying by playback through libtoastercard while the trace streams by.
 

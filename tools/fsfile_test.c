@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* fsfile_test: load every framestore file given, decode the bank through the card's own decoder to a PPM
    beside a reference PPM, report the match, and round-trip the file through the writer.
    usage: fsfile_test OUTDIR file.fs [file.fs ...]   (a reference REF/<name>.ppm is compared when present) */

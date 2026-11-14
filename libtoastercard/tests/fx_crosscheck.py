@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Cross-check the C script player (tc_fx) against the Python one (player/fxs.py): same script, same
 inputs, two cards -> identical Program/Preview CRCs every frame. Usage: fx_crosscheck.py SCRIPT.fxs ..."""
 import sys, os, ctypes, glob

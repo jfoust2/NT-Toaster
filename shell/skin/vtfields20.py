@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Rapid captures of consecutive raw fields of the Toaster 2.0 Switcher screen, to see how the fields relate
 (what the emulator's deinterlacer weaves). Boots like vtshots20.py, waits for the Switcher, then takes N
 `capture.screenshot` frames as fast as the control port allows into shots/fields20/f-NNN.png (716x285)."""

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Unit tests for tc_lines: palette entries observed in emulator captures. */
 #include "../tc_lines.h"
 #include <stdio.h>

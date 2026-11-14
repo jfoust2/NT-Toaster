@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """NT-Toaster effect player, prototype 1: Toaster 2.0 AFX wipes on the original card.
 
 Generates the Amiga fields the Switcher 2.0 sends for an AFX effect (as learnt from the

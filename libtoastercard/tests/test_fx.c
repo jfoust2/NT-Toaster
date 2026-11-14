@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Unit test for tc_fx: a four-field script (one select field with a header burst, three run fields). */
 #include "../tc_fx.h"
 #include <stdio.h>

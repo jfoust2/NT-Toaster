@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* NT-Toaster panel: the Switcher's screen as a picture, composed from a skin and a state.
  *
  * No window system in here. A panel loads a skin (the NTS1 file the skin tools cut from pictures of the

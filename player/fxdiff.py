@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Compare two field scripts line by line (header words and card codes), optionally remapping the
 first one's buses, to check that a script recorded on one pair of inputs reproduces what the Switcher
 sends on another pair.

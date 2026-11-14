@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* libtoastercard — line headers and latched registers (see tc_regs.h). */
 #include "tc_regs.h"
 #include <string.h>

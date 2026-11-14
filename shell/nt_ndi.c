@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* NT-Toaster — NDI in and out through the NDI runtime (see nt_ndi.h).
  *
  * The structures below follow the NDI SDK's C ABI (Processing.NDI.structs.h, SDK 4 to 6); the function

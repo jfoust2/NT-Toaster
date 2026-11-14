@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """FXS3 effect field scripts: the FXS2 idea (see fxs.py) extended for the 4000 card.
 
 File: 'FXS3' | u8 gen (0 original, 1 4000) | u8 run format | u16 nfields | u16 metalen | meta JSON |

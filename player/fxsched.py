@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Find the effect header bursts in a 2.0 trace: fields whose lines 21..26 carry the six ELH words.
 Usage: fxsched.py TRACE.gz [FROM TO]
 Prints field, decoded muxes (AM BM PV), CDS, and whether it is a start (CDS != Cd) or end burst."""

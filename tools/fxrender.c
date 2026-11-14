@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* fxrender — play Toaster effect field scripts through libtoastercard and write the Program frames.
  *
  * Usage: fxrender OUT_PREFIX INPUT1.ppm INPUT2.ppm SCRIPT.fxs [SCRIPT.fxs ...] [--hold N] [--bench]

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Replay a Copperline Toaster field trace (v2) into libtoastercard and compare CRCs.
 
 Usage: replay.py TRACE.gz [--gen original|4000] [--inputs DIR] [--max-fields N] [--verbose] [--dump-frames f1,f2 --dump-dir DIR]
@@ -65,8 +66,8 @@ assert ver == 2, 'need a v2 trace (RGBA pixels)'
 gen = 0 if ecs else 1
 if '--gen' in args:
     i = args.index('--gen'); gen = 0 if args[i + 1].lower().startswith('orig') else 1; del args[i:i + 2]
-# NB: the fork writes the header's ecs flag when the card is constructed, before the config's
-# generation = "original" takes effect, so traces of the 1990 card need --gen original.
+# Traces made before 2026-11-12 carry the 4000 flag whatever the config said (the fork wrote the
+# header before the config chose the card); replay those of the 1990 card with --gen original.
 card = lib.tc_card_create(gen)
 inputs = []
 if '--inputs' in args:

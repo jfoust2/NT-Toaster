@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* libtoastercard — composite sample format (see tc_composite.h). */
 #include "tc_composite.h"
 #include <math.h>

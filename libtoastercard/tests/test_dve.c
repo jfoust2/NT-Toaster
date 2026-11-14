@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Unit tests for tc_dve: the address map read from synthetic fields, applied to a picture. */
 #include "../tc_dve.h"
 #include <stdio.h>

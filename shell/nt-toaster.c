@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* NT-Toaster — shell alpha 4.
  *
  * A native Windows switcher built on libtoastercard: four inputs on the left, the Toaster effect grid

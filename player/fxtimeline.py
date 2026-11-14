@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Timeline of a batch trace: for every field, whether its header words / pixels differ from two fields
 earlier and whether the emulator's Program / Preview pictures changed; printed as runs, with the ARexx
 log's events placed on it. For seeing when an effect really starts and stops.

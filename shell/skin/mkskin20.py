@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Cut the Toaster 2.0 Switcher skin for the NT-Toaster shell out of native pictures of the emulated Switcher
 (skin/shots/panel20-*.png from vtshots20.py) -> shell/skin20.dat, same 'NTS1' format as skin31.dat.
 

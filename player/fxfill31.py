@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Capture the Toaster 3.1 cells the main queue could not: the ones listed in reports/fx31-hung.txt
 (hung before the mouse-button release existed, or skipped as loops), one run per speed, with the
 release in place. Usage: fxfill31.py [SPEEDS]   (default M,F,S)"""

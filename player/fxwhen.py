@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Which decoded AFX frame does each trace field show?  fxwhen.py EFFECT TRACE.gz T0 [NFIELDS]
 Prints the best-matching frame per field (exact pixel agreement on the bitmap area)."""
 import sys, os
