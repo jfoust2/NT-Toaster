@@ -88,7 +88,8 @@ SUPERIMPOSE). Without a skin file the panel falls back to drawn buttons and the 
 
 ## The grid files
 
-Nothing from NewTek ships with NT-Toaster; the grid is built from your own install.
+The grid files in the repository were built from the author's Toaster 2.0 and 3.1 installs with
+these scripts; run them on your own install to rebuild or extend them.
 
 * `mkassets.py` writes `grid20.dat` from the Toaster 2.0 effect modules (labels and the 80x48
   four-colour button pictures).

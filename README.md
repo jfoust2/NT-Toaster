@@ -15,13 +15,20 @@ Switcher software running in an emulator, and the pieces that put the card into 
 The emulator-side half, a special monitor for WinUAE, lives in a WinUAE fork; the OBS plugin is
 [obs-nt-toaster](https://github.com/jfoust2/obs-nt-toaster).
 
-## What you bring
+## What is NewTek's here, and what you bring
 
-Nothing of NewTek's is in this repository. The Switcher panel pictures (`shell/skin*.dat`), the
-effect-grid icons and labels (`shell/grid*.dat`) and the effect recordings (`player/scripts/`) are
-built from your own Toaster software with the scripts in `shell/`, `shell/skin/` and `player/`,
-run against the Copperline fork with your Toaster installation; `shell/README.md` says how. The
-shell runs without them, with plain buttons and an empty grid.
+The Switcher panel pictures (`shell/skin20.dat`, `shell/skin31.dat`, and the captures under
+`shell/skin/shots/`) and the effect-grid icons and labels (`shell/grid20.dat`, `shell/grid31.dat`)
+are NewTek's artwork, photographed from the Toaster 2.0 and Toaster 3.1 Switchers running in the
+Copperline fork. The 3.1 set comes from the software NewTek let DiscreetFX publish as the
+[Open Video Toaster](https://www.discreetfx.com/openvideotoaster.html) 4.3 install media; the 2.0
+set is from the 1991 software, included with NewTek's permission. The scripts in `shell/`,
+`shell/skin/` and `player/` rebuild both sets from your own installation (`shell/README.md` says
+how), and the shell runs without them, with plain buttons and an empty grid.
+
+The effect recordings the shell plays (`player/scripts/`, about a gigabyte) are not in the
+repository: `player/fxbatch*.py` and `fxsplit*.py` record them from your own Toaster effects in
+the Copperline fork. Nothing else of NewTek's is needed: no ROM, no Switcher binary.
 
 ## Licence
 

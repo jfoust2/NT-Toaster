@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Build skin31.dat for the NT-Toaster shell from native pictures of the Toaster 3.1 Switcher panel
-(shots/panel31-*.png from vtshots31.py, 716x484, eight colours). Nothing from NewTek ships with
-NT-Toaster: this runs on pictures of the user's own Switcher.
+(shots/panel31-*.png from vtshots31.py, 716x484, eight colours). The shipped skin31.dat was made this way from pictures of the author's Switcher; run it on pictures of your own to rebuild it.
 
 Pieces (all RGB, native pixels):
   cell_<CELL>        a crouton with its bevel, 78x50, every grid page that was photographed

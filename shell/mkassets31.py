@@ -2,7 +2,7 @@
 """Build grid31.dat for the NT-Toaster shell from the user's Toaster 3.1 install: the project file gives each
 grid cell's effect file and label (288 cells, grids A..I), and the 80x48 button picture comes out of the
 effect module the same way as on 2.0 (2 planes, word-interleaved; the offset is searched for when it is
-not the usual one). Nothing from NewTek ships with NT-Toaster; this runs on the user's files.
+not the usual one). The shipped grid31.dat was made this way; run it on your own install to rebuild it.
 
 Usage: mkassets31.py [PROJECT] [EFFECTS_DIR] [--sheet OUT.png] [--shots DIR]
 File: 'NTG2' u16 count | per cell: cell[4] label[24] file[24] u8 has_icon icon[11520] (80x48 RGB).
