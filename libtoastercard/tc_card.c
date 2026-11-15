@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* SPDX-License-Identifier: GPL-2.0-or-later OR GPL-3.0-or-later */
 /* libtoastercard — the card (see tc_card.h).
  *
  * Registers, framestore writes, live recording with automatic bank select, read-request

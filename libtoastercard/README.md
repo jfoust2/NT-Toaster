@@ -2,7 +2,8 @@
 
 A C99 model of the NewTek Video Toaster card (original 1990 card and Toaster 4000), ported
 module by module from the verified Rust model in the Copperline Toaster fork
-(`Video-toaster-flyer-main/src/toaster`, GPL-3.0-or-later; this port keeps that licence).
+(`src/toaster`, GPL-3.0-or-later). The port is GPL-2.0-or-later or GPL-3.0-or-later at your
+choice; see Licence at the end.
 
 Status (2026-11-09):
 
@@ -76,3 +77,25 @@ It carries its own inflate, so the library still has no dependencies. Playback r
 video-input mux nibbles of EH1/EH2 for the buses in use and, on the original card, the latch source
 codes in the pixels while a fader bus is in latch mode. `tests/test_fx.c` (embedded script) and
 `tests/fx_crosscheck.py` (C player vs the Python player on real scripts: 1143 frames, 0 differ).
+
+## Licence
+
+libtoastercard is offered under the GNU General Public License, version 2 or later, **or** version 3
+or later, at your choice (`COPYING.GPL2` here, `../COPYING` for GPL-3). The source headers say
+`SPDX-License-Identifier: GPL-2.0-or-later OR GPL-3.0-or-later`.
+
+The library is a port of the Toaster model in `src/toaster/` of the Copperline Toaster fork, which
+is GPL-3.0-or-later. Its author granted the GPL-2 option on 2026-11-15 in
+https://github.com/TronMetatron/Video-toaster-flyer/issues/10 :
+
+> Yes. libtoastercard may be distributed under GPL-2.0-or-later as well as GPL-3.0-or-later, so it
+> can be built into WinUAE and published as a binary.
+>
+> This covers the C port of the Toaster card model from src/toaster/ only; this repository itself
+> stays GPL-3.0-or-later. Please make sure the port contains nothing taken from Copperline's own code
+> outside src/toaster/, since that part isn't mine to relicense.
+
+It contains nothing from outside `src/toaster/`: the modules name what they port in their header
+comments (`mod.rs`, `regs.rs`, `composite.rs`, `dve.rs`), and `tc_fsfile` and `tc_fx` are NT-Toaster's
+own. The GPL-2 option exists so that the library can be built into WinUAE (GPL-2); the rest of
+NT-Toaster (shell, player, tools) stays GPL-3.0-or-later.

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* SPDX-License-Identifier: GPL-2.0-or-later OR GPL-3.0-or-later */
 /* libtoastercard — digital video effects (see tc_dve.h). */
 #include "tc_dve.h"
 #include <string.h>

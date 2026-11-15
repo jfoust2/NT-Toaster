@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* SPDX-License-Identifier: GPL-2.0-or-later OR GPL-3.0-or-later */
 /* libtoastercard — effect field scripts (FXS2): the control fields a Toaster effect sends to the
  * card, recorded from the real Switcher (see NT-Toaster/player/fxs.py for the recorder).
  *

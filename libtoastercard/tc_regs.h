@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* SPDX-License-Identifier: GPL-2.0-or-later OR GPL-3.0-or-later */
 /* libtoastercard — line headers and the card's latched control registers.
  *
  * Port of Copperline's src/toaster/regs.rs and the Header classification in mod.rs

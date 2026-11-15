@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* SPDX-License-Identifier: GPL-2.0-or-later OR GPL-3.0-or-later */
 /* libtoastercard — the four card input lines, from an Amiga pixel's colour.
  *
  * The card latches four digital colour lines of the video slot per hi-res pixel. Which colour

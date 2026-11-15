@@ -33,6 +33,8 @@ the Copperline fork. Nothing else of NewTek's is needed: no ROM, no Switcher bin
 ## Licence
 
 GPL-3.0-or-later; see `COPYING`. libtoastercard is a port of the Copperline Toaster fork's model
-(GPL-3.0-or-later), and the rest of this repository builds on it. The Video Toaster and its
+(GPL-3.0-or-later), and the rest of this repository builds on it. The library alone is also offered
+under GPL-2.0-or-later, with the fork author's permission (`libtoastercard/README.md`, Licence), so
+that it can be built into WinUAE. The Video Toaster and its
 software are NewTek's; this is an independent re-implementation, made for the NewTek 40th
 anniversary.

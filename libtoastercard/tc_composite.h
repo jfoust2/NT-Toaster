@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* SPDX-License-Identifier: GPL-2.0-or-later OR GPL-3.0-or-later */
 /* libtoastercard — NTSC composite sample format of the Video Toaster framestore.
  *
  * Port of Copperline's src/toaster/composite.rs (GPL-3.0-or-later), verified against
