@@ -59,10 +59,10 @@ static void skin_for_card(int gen);
 #define BUS_BKG 7
 
 /* ------------------------------------------------------------------ configuration */
-static char g_scripts_root[MAX_PATH] = "C:\\claude\\toaster\\NT-Toaster\\player\\scripts";
+static char g_scripts_root[MAX_PATH] = "";   /* set from the executable's folder in WinMain, or --scripts */
 static char g_scripts[MAX_PATH] = "";
-static char g_ffmpeg[MAX_PATH] = "C:\\claude\\toaster\\Video-toaster-flyer-main\\target\\release\\ffmpeg.exe";
-static char g_recdir[MAX_PATH] = "C:\\claude\\toaster\\NT-Toaster\\recordings";
+static char g_ffmpeg[MAX_PATH] = "";         /* ffmpeg.exe beside the executable, or on the PATH, or --ffmpeg */
+static char g_recdir[MAX_PATH] = "";         /* recordings\ beside the executable, or --recordings */
 static char g_exedir[MAX_PATH] = "", g_ini[MAX_PATH] = "";
 static char g_stream_url[512] = "";
 static double g_selftest = 0;
@@ -1624,6 +1624,15 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
       if (setctx) setctx((HANDLE)-4 /* PER_MONITOR_AWARE_V2 */); else SetProcessDPIAware(); }
     GetModuleFileNameA(NULL, g_exedir, MAX_PATH);
     { char *sl = strrchr(g_exedir, '\\'); if (sl) *sl = 0; }
+    {   /* defaults relative to the executable. A release folder has scripts\, ffmpeg.exe and recordings\ beside
+           nt-toaster.exe; the development tree (shell\build\) has them at ..\..\player\scripts and ..\..\recordings. */
+        char p[MAX_PATH]; int dev;
+        _snprintf(p, sizeof p, "%s\\..\\build.bat", g_exedir); dev = GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES;
+        _snprintf(g_scripts_root, sizeof g_scripts_root, dev ? "%s\\..\\..\\player\\scripts" : "%s\\scripts", g_exedir);
+        _snprintf(g_recdir, sizeof g_recdir, dev ? "%s\\..\\..\\recordings" : "%s\\recordings", g_exedir);
+        _snprintf(p, sizeof p, "%s\\ffmpeg.exe", g_exedir);
+        strcpy(g_ffmpeg, GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES ? p : "ffmpeg.exe");
+    }
     _snprintf(g_ini, sizeof g_ini, "%s\\..\\nt-toaster.ini", g_exedir);
     { char probe[MAX_PATH]; _snprintf(probe, sizeof probe, "%s\\..\\build.bat", g_exedir); if (GetFileAttributesA(probe) == INVALID_FILE_ATTRIBUTES) _snprintf(g_ini, sizeof g_ini, "%s\\nt-toaster.ini", g_exedir); }
     ini_get("stream_url", g_stream_url, sizeof g_stream_url, "");
@@ -1649,8 +1658,12 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
     }
     if (g_main < 1 || g_main > BUS_BKG) g_main = 1;
     if (g_prev < 1 || g_prev > BUS_BKG) g_prev = 2;
-    for (int n = 0; n < 4; n++) {                         /* default inputs: the demo media folders */
-        if (!init_in[n][0]) { char d[MAX_PATH]; _snprintf(d, sizeof d, "C:\\claude\\toaster\\demo\\media\\Input %d", n + 1); first_file_in(d, init_in[n]); }
+    for (int n = 0; n < 4; n++) {                         /* default inputs: media\Input 1..4 beside the executable (the demo folders in the development tree) */
+        if (!init_in[n][0]) {
+            char d[MAX_PATH]; _snprintf(d, sizeof d, "%s\\media\\Input %d", g_exedir, n + 1);
+            if (GetFileAttributesA(d) == INVALID_FILE_ATTRIBUTES) _snprintf(d, sizeof d, "%s\\..\\..\\..\\demo\\media\\Input %d", g_exedir, n + 1);
+            first_file_in(d, init_in[n]);
+        }
     }
     WSADATA wsa; WSAStartup(MAKEWORD(2, 2), &wsa);
     InitializeCriticalSection(&g_spawn_lock); InitializeCriticalSection(&g_ndi_lock);
