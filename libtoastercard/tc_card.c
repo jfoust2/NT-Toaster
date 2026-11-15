@@ -421,7 +421,9 @@ static void amiga_key(tc_card *c, tc_cds mode, uint8_t cd) {
 static void record_input(tc_card *c) {
     tc_mux is = tc_is(&c->regs);
     int bank = record_bank(c);
-    if (tc_abse(&c->regs) && c->gen == TC_4000) {
+    /* ABSE: four fields into one bank, four into the other (both cards: the 2.0 manual, Freeze, "grabs eight
+       consecutive fields ... storing four in DV1 and four in DV2"; the 4.x source, CookFreeze, "flood both banks"). */
+    if (tc_abse(&c->regs)) {
         c->abse_fields++;
         if ((c->abse_fields / 4) & 1) bank ^= 1;
     } else {
