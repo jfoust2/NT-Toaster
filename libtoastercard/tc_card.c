@@ -86,6 +86,7 @@ const tc_rgba *tc_card_program(const tc_card *c) { return c->program; }
 const tc_rgba *tc_card_preview(const tc_card *c) { return c->preview; }
 const tc_regs *tc_card_regs(const tc_card *c) { return &c->regs; }
 tc_stats tc_card_stats(const tc_card *c) { return c->stats; }
+void tc_card_debug_state(const tc_card *c, int *live, int *live_input, int *rec_bank_prev) { *live = c->live; *live_input = c->live_input; *rec_bank_prev = c->rec_bank_prev; }
 
 int tc_card_port_byte(tc_card *c, tc_header h, const uint8_t *lines, int card_pixel) {
     tc_line_info info; tc_header_kind(h, &info);

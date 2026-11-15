@@ -62,6 +62,9 @@ TC_API const tc_framestore *tc_card_banks_raw(const tc_card *c);   /* banks as s
 /* Statistics (tests) */
 typedef struct tc_stats { uint64_t fields, elh_lines, write_lines, read_requests, record_fields, frames, port_bytes; } tc_stats;
 TC_API tc_stats tc_card_stats(const tc_card *c);
+/* Diagnostics: whether the card is in live mode this frame (recording with ABSE), the input it digitises
+   (-1 none), the bank digitised in the previous field (-1 none). */
+TC_API void tc_card_debug_state(const tc_card *c, int *live, int *live_input, int *rec_bank_prev);
 
 /* The card's answer on the parallel port while the beam is on a read-request line: `h` is that line's
  * header, `lines` the line's card-line values (tc_lines_of of each hi-res pixel from the card's pixel 0,
