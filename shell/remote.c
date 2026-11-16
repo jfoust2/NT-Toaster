@@ -8,7 +8,7 @@
  *     ERR <reason>; a binary or multi-line answer is "OK <bytes>" followed by exactly that many bytes.
  *     This is what a script, PowerShell, a batch file or the nttoaster.py helper speaks.
  *
- *   ToastMaster.  The 1991 serial protocol of ToastMaster (tmx.c, A. D. Levine; the Amiga end of the
+ *   ToastMaster.  The 1991 serial protocol of ToastMaster (tmx.c, David Levine; the Amiga end of the
  *     Mac/PC - Toaster pair, 9600 8N1): ESC <ARexx call, arguments separated by commas> GS is a
  *     Switcher command, answered ESC NAK (failure) or ESC [result] ACK; SUB <host command line> EM is a
  *     ToastMaster command (sw, put, get, cd, pwd, dir, dos, delete, cc, beep, done, restart, switcher),

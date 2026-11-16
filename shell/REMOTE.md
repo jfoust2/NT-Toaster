@@ -72,7 +72,7 @@ The connection greets with `ToastMaster> `, the 1991 banner; skip it. `BYE` clos
 
 ### The ToastMaster framing (1991)
 
-ToastMaster (`tmx.c`, A. D. Levine, 1991) was the Amiga end of a serial pair: a Mac or PC sent it
+ToastMaster (`tmx.c`, David Levine, 1991) was the Amiga end of a serial pair: a Mac or PC sent it
 commands at 9600 8N1 and it passed them to the Switcher's ARexx port. NT-Toaster answers the same bytes
 on the same connection as the plain lines; the first byte of a command tells them apart.
 
