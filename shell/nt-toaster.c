@@ -1106,28 +1106,33 @@ static const char *source_label(const input_t *in, char *buf, int cap) {
     }
 }
 
+static void tipcat(char *s, int cap, int *n, const char *fmt, ...) {
+    if (*n >= cap - 1) return;
+    va_list ap; va_start(ap, fmt); int k = _vsnprintf(s + *n, (size_t)(cap - 1 - *n), fmt, ap); va_end(ap);
+    *n = (k < 0 || *n + k > cap - 1) ? cap - 1 : *n + k; s[*n] = 0;
+}
 /* The float-over text of an input tile: what is plugged in, what is playing, how it is doing. */
 static void input_tip(int i, char *s, int cap) {
-    const input_t *in = &g_in[i]; char play[MAX_PATH]; int seq, seqn, n = 0;
+    const input_t *in = &g_in[i]; char play[MAX_PATH]; int seq, seqn, n = 0; s[0] = 0;
     EnterCriticalSection(&((input_t *)in)->lock); strcpy(play, in->playing); seq = in->seq; seqn = in->seqn; LeaveCriticalSection(&((input_t *)in)->lock);
     const char *pn = strrchr(play, '\\'); pn = pn ? pn + 1 : play;
     switch (source_kind(in->src)) {
-    case SRC_NONE: n += _snprintf(s + n, cap - n, "Input %d: nothing plugged in.\n", i + 1); break;
+    case SRC_NONE: tipcat(s, cap, &n, "Input %d: nothing plugged in.\n", i + 1); break;
     case SRC_FOLDER:
-        n += _snprintf(s + n, cap - n, "Input %d: the files in %s, in name order, round and round.\n", i + 1, in->src);
-        if (play[0]) n += _snprintf(s + n, cap - n, "Now playing: %s (%d of %d)%s\n", pn, seq, seqn, is_image(play) ? ", a still, 5 s" : "");
+        tipcat(s, cap, &n, "Input %d: the files in %s, in name order, round and round.\n", i + 1, in->src);
+        if (play[0]) tipcat(s, cap, &n, "Now playing: %s (%d of %d)%s\n", pn, seq, seqn, is_image(play) ? ", a still, 5 s" : "");
         break;
     case SRC_FILE:
-        n += _snprintf(s + n, cap - n, "Input %d: %s%s\n", i + 1, in->src, GetFileAttributesA(in->src) == INVALID_FILE_ATTRIBUTES ? "  (not found: waiting for it)" : is_image(in->src) ? "  (a still picture)" : "  (plays in a loop)");
+        tipcat(s, cap, &n, "Input %d: %s%s\n", i + 1, in->src, GetFileAttributesA(in->src) == INVALID_FILE_ATTRIBUTES ? "  (not found: waiting for it)" : is_image(in->src) ? "  (a still picture)" : "  (plays in a loop)");
         break;
-    case SRC_DSHOW: n += _snprintf(s + n, cap - n, "Input %d: camera or capture device \"%s\"%s%s%s\n", i + 1, in->src + 6, in->adev[0] ? ", sound from \"" : ", no sound device chosen", in->adev[0] ? in->adev : "", in->adev[0] ? "\"" : ""); break;
-    case SRC_DESKTOP: n += _snprintf(s + n, cap - n, "Input %d: %s%s, live.\n", i + 1, !_strnicmp(in->src, "window:", 7) ? "the window titled " : "the desktop", !_strnicmp(in->src, "window:", 7) ? in->src + 7 : ""); break;
-    case SRC_NDI: n += _snprintf(s + n, cap - n, "Input %d: NDI source \"%s\".\n", i + 1, in->src + 4); break;
-    default: n += _snprintf(s + n, cap - n, "Input %d: network stream %s\n", i + 1, in->src); break;
+    case SRC_DSHOW: tipcat(s, cap, &n, "Input %d: camera or capture device \"%s\"%s%s%s\n", i + 1, in->src + 6, in->adev[0] ? ", sound from \"" : ", no sound device chosen", in->adev[0] ? in->adev : "", in->adev[0] ? "\"" : ""); break;
+    case SRC_DESKTOP: tipcat(s, cap, &n, "Input %d: %s%s, live.\n", i + 1, !_strnicmp(in->src, "window:", 7) ? "the window titled " : "the desktop", !_strnicmp(in->src, "window:", 7) ? in->src + 7 : ""); break;
+    case SRC_NDI: tipcat(s, cap, &n, "Input %d: NDI source \"%s\".\n", i + 1, in->src + 4); break;
+    default: tipcat(s, cap, &n, "Input %d: network stream %s\n", i + 1, in->src); break;
     }
-    if (in->note[0]) n += _snprintf(s + n, cap - n, "Status: %s.  ", in->note);
-    if (in->src[0]) n += _snprintf(s + n, cap - n, "%u frames decoded%s.\n", in->serial, g_main == i + 1 ? "; on Program" : g_prev == i + 1 ? "; on Preview" : "");
-    _snprintf(s + n, cap - n, "Click: on Preview.  Right-click: choose a source (file, folder, camera, stream, desktop, NDI) or rescan the devices.  Drop a file or a folder here to plug it in.");
+    if (in->note[0]) tipcat(s, cap, &n, "Status: %s.  ", in->note);
+    if (in->src[0]) tipcat(s, cap, &n, "%u frames decoded%s.\n", in->serial, g_main == i + 1 ? "; on Program" : g_prev == i + 1 ? "; on Preview" : "");
+    tipcat(s, cap, &n, "Click: on Preview.  Right-click: choose a source (file, folder, camera, stream, desktop, NDI) or rescan the devices.  Drop a file or a folder here to plug it in.");
 }
 
 /* the float-over tip: what is under the pointer, after a short rest */
@@ -1262,7 +1267,7 @@ static void tip_for(int x, int y, char *s, int cap) {
     s[cap - 1] = 0;
 }
 static void track_tip(HWND hwnd, int x, int y) {
-    char t[320]; tip_for(x, y, t, sizeof t);
+    char t[sizeof g_tip]; tip_for(x, y, t, sizeof t);
     if (strcmp(t, g_tip)) { strcpy(g_tip, t); g_tip_t = GetTickCount(); g_tip_pt.x = x; g_tip_pt.y = y; }
     TRACKMOUSEEVENT tm; tm.cbSize = sizeof tm; tm.dwFlags = TME_LEAVE; tm.hwndTrack = hwnd; tm.dwHoverTime = 0; TrackMouseEvent(&tm);
 }
