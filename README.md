@@ -7,9 +7,9 @@ Switcher software running in an emulator, and the pieces that put the card into 
 | Part | What it is |
 |---|---|
 | `libtoastercard/` | The card model in C: composite framestore banks, line headers and latched registers, the four input lines, wipes, digital video effects, Toaster framestore files. A module-by-module port of the Toaster model in the [Copperline Toaster fork](https://github.com/TronMetatron/Video-toaster-flyer), verified CRC-exact against it frame by frame on field traces of Switcher 4.2, 4.06 and Toaster 2.0. Builds as a DLL, a static library, and a test binary (`build_*.bat`). `tests/` holds the C unit tests and the Python trace replay. |
-| `shell/` | NT-Toaster, the Windows switcher: four input tiles fed by files, cameras, streams, the desktop or NDI; the Switcher panel; Program and Preview with recording, streaming and NDI out. One C file, Win32/GDI, ffmpeg for decoding and encoding. |
+| `shell/` | NT-Toaster, the Windows switcher: four input tiles fed by files, cameras, streams, the desktop or NDI; the Switcher panel; Program and Preview with recording, streaming and NDI out. One C file, Win32/GDI, ffmpeg for decoding and encoding. `remote.c` adds a remote-control port that speaks the Switcher's 1990 ARexx verbs and the 1991 ToastMaster serial protocol ([REMOTE.md](shell/REMOTE.md)). |
 | `player/` | Recording and playing the original effects: `fxbatch*.py` drive the Switcher in the emulator through every effect and trace what the card sees, `fxsplit*.py` cut the traces into one field script per effect and speed, `fxs.py`/`fxs3.py` define the script formats. |
-| `tools/` | `toaster-ndi`, the NDI sender that WinUAE's Toaster card talks to over a pipe; `fxrender`, a command-line effect player; `fsfile_test`. |
+| `tools/` | `toaster-ndi`, the NDI sender that WinUAE's Toaster card talks to over a pipe; `fxrender`, a command-line effect player; `fsfile_test`; `remote/nttoaster.py`, the Python client of the remote port. |
 | `DESIGN.md`, `STATUS-*.md` | Design notes and status. |
 
 The emulator-side half, a special monitor for WinUAE, lives in a WinUAE fork; the OBS plugin is

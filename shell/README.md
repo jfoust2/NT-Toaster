@@ -42,6 +42,11 @@ Command line: `--card 2000|4000`, `--in1 SOURCE` .. `--in4 SOURCE` (a path, a UR
 `--selftest SECONDS --snapshot PREFIX` (runs effects by itself, silently, and saves its own rendering
 as `PREFIX-n-*.bmp` plus `PREFIX-stats.txt`; it never captures the screen).
 
+Remote control: `--remote PORT` (or `remote_port=` in the ini) opens a command port that speaks the Toaster 2.0
+Switcher's ARexx verbs (`GRID A31`, `AUTO`, `TAKE`, `TBAR 256`, `FMLD 17`, `STAT MAIN`...) as plain lines and in the
+1991 ToastMaster serial framing, plus files in and out (framestores, pictures of Program); `--remote-com COM3` does
+the same on a serial port. `REMOTE.md` has the whole vocabulary; `tools\remote\nttoaster.py` is the client.
+
 ## How it works
 
 * Each input is one `ffmpeg` child: raw 752x480 RGBA at 29.97 on a pipe, 48 kHz stereo over a local

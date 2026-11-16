@@ -10,6 +10,8 @@ __pycache__/
 # per-machine state and output
 shell/nt-toaster.ini
 recordings/
+framestores/
+media/
 # the recorded effect field scripts (1 GB, recordings of NewTek's effects: data, not source)
 player/scripts/
 # emulator run leftovers beside the skin pictures

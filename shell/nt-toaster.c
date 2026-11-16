@@ -29,6 +29,8 @@
  *               [--scale 1|2] [--aspect tv|square] [--dv1 FILE] [--dv2 FILE]   (framestore files into the banks)
  *               [--selftest SECONDS [--snapshot PREFIX]]   (runs effects by itself, saves its own
  *               rendering as PREFIX-n-*.bmp and PREFIX-stats.txt, and exits; for unattended checks)
+ *               [--remote PORT] [--remote-bind ADDR] [--remote-com COMn[,baud]]   (remote control: the Switcher's ARexx verbs
+ *               as plain lines or in the 1991 ToastMaster serial framing, see REMOTE.md; also remote_port= etc. in the ini)
  * Sources are a path, a URL, "dshow:Camera name", "desktop", "window:Title" or "ndi:Source name".
  * Settings (sources, stream URL) persist in nt-toaster.ini beside the program.
  */
@@ -48,6 +50,7 @@
 #include "../libtoastercard/tc_fsfile.h"
 #include "panel.h"
 #include "nt_ndi.h"
+#include "remote.h"
 #include <ctype.h>
 static void skin_for_card(int gen);
 
@@ -1330,6 +1333,8 @@ static const char *ABOUT_TEXT =
     "Preview gives it a window too. The line under Program names what is live. The card is in the Card menu.\n\n"
     "Inputs: drop a video, picture or folder on a tile, or right-click it for a camera, a network stream, "
     "the desktop or an NDI source.  Click a tile to put it on Preview.  Settings persist in nt-toaster.ini.\n\n"
+    "Remote control (--remote PORT, or remote_port= in the ini): the Switcher's ARexx commands (GRID A31, AUTO, TAKE, TBAR, FMLD...) "
+    "over TCP or a COM port, as plain lines or in the 1991 ToastMaster serial framing, plus files in and out. See REMOTE.md.\n\n"
     "Click to close.";
 static LRESULT CALLBACK aboutproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     (void)lp;
@@ -1583,6 +1588,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         return 0;
     case WM_SYSKEYDOWN: if (wp == VK_F10) { toggle_stream(hwnd); return 0; } break;
+    case WM_REMOTE: shell_remote((remote_req *)lp); return 0;   /* a remote command (remote.c), on this thread */
     case WM_DESTROY: PostQuitMessage(0); return 0;
     }
     return DefWindowProcA(hwnd, msg, wp, lp);
@@ -1615,6 +1621,374 @@ static int cell_named(const char *name) {
     return -1;
 }
 
+/* ------------------------------------------------------------------ remote control (remote.c): the Switcher's ARexx verbs */
+/* The verbs of the Toaster 2.0 Switcher's ARexx port (ARexxStuff, ARexx.doc, 1991), executed with the same functions
+   the panel uses, plus what the Amiga never had (inputs, card, record, stream, NDI, files). The file sandbox is
+   g_dataroot: framestores\ (the numbered framestore files FMLD and FMSV use), media\ and recordings\ under it. */
+static char g_dataroot[MAX_PATH] = "";
+static int g_remote_port = 0; static char g_remote_bind[64] = "", g_remote_com[64] = "";
+static int g_kmode = 0, g_knum = 1;           /* the Switcher's keypad: 0 effect, 1 framestore load, 2 framestore save; its number */
+static unsigned g_frame_base = 0;             /* FRES sets it, WAIT counts from it (in frames) */
+static int g_clip = 0;                        /* CLIP: kept, no key yet */
+
+static int run_hidden(char *cmd, DWORD ms) {
+    STARTUPINFOA si; PROCESS_INFORMATION pi; memset(&si, 0, sizeof si); si.cb = sizeof si;
+    if (!CreateProcessA(NULL, cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) return -1;
+    CloseHandle(pi.hThread);
+    DWORD code = 1;
+    if (WaitForSingleObject(pi.hProcess, ms) == WAIT_OBJECT_0) GetExitCodeProcess(pi.hProcess, &code); else TerminateProcess(pi.hProcess, 1);
+    CloseHandle(pi.hProcess);
+    return (int)code;
+}
+static void *slurp(const char *path, size_t *len) {
+    FILE *f = fopen(path, "rb"); if (!f) return NULL;
+    fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
+    unsigned char *b = n >= 0 ? (unsigned char *)malloc((size_t)n + 1) : NULL;
+    if (!b || fread(b, 1, (size_t)n, f) != (size_t)n) { free(b); fclose(f); return NULL; }
+    fclose(f); b[n] = 0; *len = (size_t)n; return b;
+}
+static void put32(unsigned char *p, unsigned v) { p[0] = (unsigned char)v; p[1] = (unsigned char)(v >> 8); p[2] = (unsigned char)(v >> 16); p[3] = (unsigned char)(v >> 24); }
+/* A 24-bit BMP of a PW x PH BGRA picture. */
+static void *bmp_of(const tc_rgba *bgra, size_t *len) {
+    size_t row = ((size_t)PW * 3 + 3) & ~(size_t)3, size = 54 + row * PH;
+    unsigned char *b = (unsigned char *)calloc(size, 1);
+    if (!b) return NULL;
+    b[0] = 'B'; b[1] = 'M'; put32(b + 2, (unsigned)size); put32(b + 10, 54); put32(b + 14, 40); put32(b + 18, PW); put32(b + 22, PH);
+    b[26] = 1; b[28] = 24; put32(b + 34, (unsigned)(row * PH));
+    for (int y = 0; y < PH; y++) {
+        unsigned char *d = b + 54 + (size_t)(PH - 1 - y) * row; const tc_rgba *s = bgra + (size_t)y * PW;
+        for (int x = 0; x < PW; x++) { tc_rgba p = s[x]; d[3 * x] = (unsigned char)p; d[3 * x + 1] = (unsigned char)(p >> 8); d[3 * x + 2] = (unsigned char)(p >> 16); }
+    }
+    *len = size; return b;
+}
+static void *ppm_of(const tc_rgba *bgra, size_t *len) {
+    char head[32]; int hl = _snprintf(head, sizeof head, "P6\n%d %d\n255\n", PW, PH);
+    unsigned char *b = (unsigned char *)malloc((size_t)hl + NPIX * 3);
+    if (!b) return NULL;
+    memcpy(b, head, (size_t)hl);
+    for (size_t i = 0; i < NPIX; i++) { tc_rgba p = bgra[i]; b[hl + 3 * i] = (unsigned char)(p >> 16); b[hl + 3 * i + 1] = (unsigned char)(p >> 8); b[hl + 3 * i + 2] = (unsigned char)p; }
+    *len = (size_t)hl + NPIX * 3; return b;
+}
+/* A picture file through ffmpeg: BMP bytes in, bytes of the wanted type (by extension) out. */
+static void *convert_picture(const void *bmp, size_t bmplen, const char *ext, size_t *len) {
+    char tmp[MAX_PATH], src[MAX_PATH], dst[MAX_PATH], cmd[MAX_PATH * 3]; void *out = NULL;
+    GetTempPathA(MAX_PATH, tmp);
+    _snprintf(src, sizeof src, "%snt-remote-%lu.bmp", tmp, GetTickCount()); _snprintf(dst, sizeof dst, "%snt-remote-%lu.%s", tmp, GetTickCount(), ext);
+    FILE *f = fopen(src, "wb"); if (!f) return NULL;
+    fwrite(bmp, 1, bmplen, f); fclose(f);
+    _snprintf(cmd, sizeof cmd, "\"%s\" -y -loglevel error -i \"%s\" \"%s\"", g_ffmpeg, src, dst);
+    if (run_hidden(cmd, 20000) == 0) out = slurp(dst, len);
+    DeleteFileA(src); DeleteFileA(dst);
+    return out;
+}
+
+/* ---- the numbered framestore files: g_dataroot\framestores\NNN.FS.Name, as the Toaster named them */
+static void fs_folder(char *out) { _snprintf(out, MAX_PATH, "%s\\framestores", g_dataroot); CreateDirectoryA(out, NULL); }
+static int fs_find(int n, char *out) {                       /* the file numbered n, or 0 */
+    char dir[MAX_PATH], pat[MAX_PATH], want[8]; WIN32_FIND_DATAA fd; int found = 0;
+    fs_folder(dir); _snprintf(want, sizeof want, "%03d", n); _snprintf(pat, sizeof pat, "%s\\%s*", dir, want);
+    HANDLE h = FindFirstFileA(pat, &fd);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    do { if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && !strncmp(fd.cFileName, want, 3) && (fd.cFileName[3] == '.' || !fd.cFileName[3])) { _snprintf(out, MAX_PATH, "%s\\%s", dir, fd.cFileName); found = 1; break; } } while (FindNextFileA(h, &fd));
+    FindClose(h);
+    return found;
+}
+static int fs_count(void) { int c = 0; char p[MAX_PATH]; for (int n = 0; n < 1000; n++) c += fs_find(n, p); return c; }
+static int fs_next_free(void) { char p[MAX_PATH]; for (int n = 1; n < 1000; n++) if (!fs_find(n, p)) return n; return -1; }
+static const char *fs_label(const char *path) {               /* "017.FS.Tiger" -> "Tiger" */
+    const char *nm = strrchr(path, '\\'); nm = nm ? nm + 1 : path;
+    return strlen(nm) > 7 && nm[3] == '.' && nm[6] == '.' ? nm + 7 : nm;
+}
+static int fs_save_numbered(int n, const char *label, int bank, char *out) {
+    char dir[MAX_PATH], old[MAX_PATH], clean[80]; int k = 0;
+    fs_folder(dir);
+    for (const char *p = label; *p && k < 60; p++) if (!strchr("\\/:*?\"<>|", *p)) clean[k++] = *p;
+    clean[k] = 0; if (!k) strcpy(clean, "NT-Toaster");
+    while (fs_find(n, old)) DeleteFileA(old);
+    _snprintf(out, MAX_PATH, "%s\\%03d.FS.%s", dir, n, clean);
+    return tc_fsfile_save(out, tc_card_banks(g_card), bank, TC_FSFILE_20, clean);
+}
+/* A picture file put into framestores\: decode and scale it with ffmpeg, digitise it, save it as NNN.FS.Name, drop the picture. */
+static int fs_import(const char *path, char *reply, size_t cap) {
+    char tmp[MAX_PATH], raw[MAX_PATH], cmd[MAX_PATH * 3], stem[MAX_PATH], dest[MAX_PATH], dir[MAX_PATH], old[MAX_PATH]; size_t len = 0;
+    GetTempPathA(MAX_PATH, tmp); _snprintf(raw, sizeof raw, "%snt-import-%lu.raw", tmp, GetTickCount());
+    _snprintf(cmd, sizeof cmd, "\"%s\" -y -loglevel error -i \"%s\" -frames:v 1 -vf scale=%d:%d:flags=lanczos -pix_fmt rgba -f rawvideo \"%s\"", g_ffmpeg, path, PW, PH, raw);
+    int rc = run_hidden(cmd, 30000);
+    void *pix = rc == 0 ? slurp(raw, &len) : NULL; DeleteFileA(raw);
+    if (!pix || len != NPIX * 4) { free(pix); _snprintf(reply, cap, "ffmpeg could not decode the picture (%s)", g_ffmpeg); return -1; }
+    tc_framestore *scratch = (tc_framestore *)malloc(sizeof *scratch);
+    if (!scratch) { free(pix); _snprintf(reply, cap, "out of memory"); return -1; }
+    tc_fs_init(scratch); tc_fs_grab(scratch, 0, (const tc_rgba *)pix); free(pix);
+    { const char *nm = strrchr(path, '\\'); nm = nm ? nm + 1 : path; strncpy(stem, nm, sizeof stem - 1); stem[sizeof stem - 1] = 0; char *dot = strrchr(stem, '.'); if (dot && dot != stem) *dot = 0; }
+    fs_folder(dir);
+    int n; const char *label;
+    if (strlen(stem) > 7 && isdigit((unsigned char)stem[0]) && isdigit((unsigned char)stem[1]) && isdigit((unsigned char)stem[2]) && stem[3] == '.' && toupper((unsigned char)stem[4]) == 'F' && toupper((unsigned char)stem[5]) == 'S' && stem[6] == '.') { n = atoi(stem); label = stem + 7; }
+    else if (isdigit((unsigned char)stem[0]) && isdigit((unsigned char)stem[1]) && isdigit((unsigned char)stem[2]) && (!stem[3] || strchr(". -_", stem[3]))) { n = atoi(stem); label = stem[3] ? stem + 4 : "Picture"; }
+    else { n = fs_next_free(); label = stem; }
+    if (n < 0) { free(scratch); _snprintf(reply, cap, "no free framestore number"); return -1; }
+    while (fs_find(n, old)) DeleteFileA(old);
+    _snprintf(dest, sizeof dest, "%s\\%03d.FS.%s", dir, n, *label ? label : "Picture");
+    rc = tc_fsfile_save(dest, scratch, 0, TC_FSFILE_20, label);
+    free(scratch);
+    if (rc) { _snprintf(reply, cap, "could not write %s", dest); return -1; }
+    DeleteFileA(path);
+    _snprintf(reply, cap, "framestores\\%s", strrchr(dest, '\\') + 1);
+    return 0;
+}
+
+static int bus_bits(int b) { return b <= 4 ? 1 << (b - 1) : b == BUS_DV1 ? 16 : b == BUS_DV2 ? 32 : 64; }   /* the Switcher's STAT bitmaps: input 1 = LSB, DV1 16, DV2 32 */
+static int bus_of(const char *s) {
+    if (!strcmp(s, "001") || !strcmp(s, "1")) return 1; if (!strcmp(s, "002") || !strcmp(s, "2")) return 2;
+    if (!strcmp(s, "003") || !strcmp(s, "3")) return 3; if (!strcmp(s, "004") || !strcmp(s, "4")) return 4;
+    if (!strcmp(s, "DV1")) return BUS_DV1; if (!strcmp(s, "DV2")) return BUS_DV2; if (!strcmp(s, "BKG")) return BUS_BKG;
+    return 0;
+}
+static int cell_any(const char *code) { for (int k = 0; k < g_ncells; k++) if (!_stricmp(g_cells[k].cell, code)) return k; return -1; }
+static int cell_run_fields(int idx, char sp) {              /* fields of the cell's recording at a speed, or -1 */
+    char path[MAX_PATH];
+    if (idx < 0 || !find_script(g_cells[idx].cell, sp, path)) return -1;
+    tc_fx *t = tc_fx_load_file(path); if (!t) return -1;
+    int n = tc_fx_fields(t) - tc_fx_select_fields(t); tc_fx_free(t); return n;
+}
+static void keypad_text(char *out, size_t cap) {
+    if (g_kmode == 0) _snprintf(out, cap, "%s", g_sel >= 0 ? g_cells[g_sel].label : "");
+    else { char p[MAX_PATH]; _snprintf(out, cap, "FrameStore %03d%s%s", g_knum, fs_find(g_knum, p) ? " " : "", fs_find(g_knum, p) ? fs_label(p) : ""); }
+}
+static void status_text(char *o, size_t cap) {
+    size_t n = 0;
+    n += (size_t)_snprintf(o + n, cap - n, "card %s\nprogram %d\npreview %d\nfrozen %d\ntbar %d\nspeed %c\npage %c\n", g_gen ? "4000" : "2000", g_main, g_prev, g_frozen, (int)(g_tbar * 512 + 0.5), g_speed, 'A' + g_page);
+    n += (size_t)_snprintf(o + n, cap - n, "effect %s %s\nfields %d\nbusy %d\n", g_sel >= 0 ? g_cells[g_sel].cell : "-", g_sel >= 0 ? g_cells[g_sel].label : "", g_fx ? tc_fx_fields(g_fx) - tc_fx_select_fields(g_fx) : 0, busy());
+    for (int k = 0; k < 4; k++) n += (size_t)_snprintf(o + n, cap - n, "in%d %s%s%s\n", k + 1, g_in[k].src, g_in[k].note[0] ? "  " : "", g_in[k].note);
+    n += (size_t)_snprintf(o + n, cap - n, "dv1 %s\ndv2 %s\n", g_fsname[0], g_fsname[1]);
+    n += (size_t)_snprintf(o + n, cap - n, "record %s\nstream %s\nndi %s\nsound %d\nfields_total %u\nframes_total %u\nclients %d\ncommands %u\n", g_rec.on ? g_rec.target : "off", g_stream.on ? g_stream.target : "off", g_ndi_out ? "on" : "off", g_sound, g_fields, g_frames, remote_clients(), remote_commands());
+    n += (size_t)_snprintf(o + n, cap - n, "status %s\n", g_status);
+}
+static void rok(remote_req *r, const char *fmt, ...) { va_list ap; va_start(ap, fmt); r->rc = 0; _vsnprintf(r->reply, sizeof r->reply - 1, fmt, ap); va_end(ap); r->reply[sizeof r->reply - 1] = 0; }
+static void rfail(remote_req *r, const char *fmt, ...) { va_list ap; va_start(ap, fmt); r->rc = 10; _vsnprintf(r->reply, sizeof r->reply - 1, fmt, ap); va_end(ap); r->reply[sizeof r->reply - 1] = 0; }
+static int onoff(const char *s, int cur) { if (!s) return !cur; return !_stricmp(s, "ON") || !strcmp(s, "1") ? 1 : !_stricmp(s, "OFF") || !strcmp(s, "0") ? 0 : -1; }
+
+/* Virtual files for GET: program.png|bmp|ppm, preview.*, panel.bmp|png, dv1.fs, dv2.fs, status.txt. */
+static void remote_get(remote_req *r, const char *name) {
+    char base[64], ext[16]; const char *dot = strrchr(name, '.');
+    _snprintf(base, sizeof base, "%.*s", dot ? (int)(dot - name) : (int)strlen(name), name); _snprintf(ext, sizeof ext, "%s", dot ? dot + 1 : "");
+    for (char *p = base; *p; p++) *p = (char)tolower((unsigned char)*p);
+    for (char *p = ext; *p; p++) *p = (char)tolower((unsigned char)*p);
+    const tc_rgba *pic = !strcmp(base, "program") ? g_show_prog : !strcmp(base, "preview") ? g_show_prev : NULL;
+    if (pic || !strcmp(base, "panel")) {
+        size_t n = 0; void *bmp;
+        if (pic) bmp = !strcmp(ext, "ppm") ? ppm_of(pic, &n) : bmp_of(pic, &n);
+        else { char tmp[MAX_PATH], f[MAX_PATH]; GetTempPathA(MAX_PATH, tmp); _snprintf(f, sizeof f, "%snt-panel-%lu.bmp", tmp, GetTickCount()); snapshot(g_hwnd, f); bmp = slurp(f, &n); DeleteFileA(f); }
+        if (!bmp) { rfail(r, "could not make the picture"); return; }
+        if (!strcmp(ext, "bmp") || !strcmp(ext, "ppm") || !ext[0]) { r->blob = bmp; r->blob_len = n; r->rc = 0; return; }
+        r->blob = convert_picture(bmp, n, ext, &r->blob_len); free(bmp);
+        if (!r->blob) rfail(r, "ffmpeg could not write a .%s (%s)", ext, g_ffmpeg); else r->rc = 0;
+        return;
+    }
+    if ((!strcmp(base, "dv1") || !strcmp(base, "dv2")) && (!strcmp(ext, "fs") || !ext[0])) {
+        int bank = base[2] - '1'; const tc_framestore *fs = tc_card_banks(g_card);
+        size_t n = tc_fsfile_write(NULL, 0, fs, bank, TC_FSFILE_20, fs_label(g_fsname[bank]));
+        r->blob = malloc(n); r->blob_len = tc_fsfile_write((uint8_t *)r->blob, n, fs, bank, TC_FSFILE_20, fs_label(g_fsname[bank])); r->rc = 0; return;
+    }
+    if (!strcmp(base, "status")) { char *t = (char *)malloc(8192); status_text(t, 8192); r->blob = t; r->blob_len = strlen(t); r->rc = 0; return; }
+    rfail(r, "no such file (virtual files: program.png|bmp|ppm, preview.*, panel.bmp|png, dv1.fs, dv2.fs, status.txt)");
+}
+
+/* One remote command, on the UI thread. argv[0] is upper case; the Switcher's arguments are compared upper case too. */
+void shell_remote(remote_req *r) {
+    const char *v = r->argv[0]; char a1[512] = "", A1[64] = "";
+    if (r->argc > 1) { strncpy(a1, r->argv[1], sizeof a1 - 1); strncpy(A1, r->argv[1], sizeof A1 - 1); for (char *p = A1; *p; p++) *p = (char)toupper((unsigned char)*p); }
+    r->rc = 0; r->reply[0] = 0; r->blob = NULL; r->blob_len = 0;
+    if (!strcmp(v, "@GET")) { if (r->argc < 2) rfail(r, "no name"); else remote_get(r, a1); return; }
+    if (!strcmp(v, "@IMPORT")) { if (r->argc < 2 || fs_import(a1, r->reply, sizeof r->reply)) r->rc = 10; return; }
+
+    /* ---- buses: M001.. P001.. O001.. (overlay accepted, there is none) */
+    if (strlen(v) == 4 && strchr("MPO", v[0]) && bus_of(v + 1)) {
+        int b = bus_of(v + 1);
+        if (v[0] == 'O') { rok(r, "no overlay bus in NT-Toaster"); return; }
+        if (busy()) { rfail(r, "busy: a transition is running"); return; }
+        set_bus(v[0] == 'M' ? 0 : 1, b); rok(r, ""); return;
+    }
+    if (!strcmp(v, "TAKE")) { if (busy()) rfail(r, "busy"); else { do_take(); rok(r, ""); } return; }
+    if (!strcmp(v, "AUTO")) { if (g_fxpos >= 0 && !g_holding) rfail(r, "busy"); else { do_auto(); rok(r, ""); } return; }
+    if (!strcmp(v, "TBAR")) {
+        if (r->argc < 2 || !isdigit((unsigned char)a1[0])) { rfail(r, "TBAR needs a level 0-512"); return; }
+        int lv = atoi(a1); if (lv < 0 || lv > 512) { rfail(r, "TBAR level out of range (0-512)"); return; }
+        if (g_fxpos >= 0) { rfail(r, "busy: AUTO is running"); return; }
+        if (!g_tfx) { rfail(r, "no effect selected (or it has no recording to scrub)"); return; }
+        if (lv == 0) { g_tbar = 0; g_dragging = 0; } else if (lv >= 512) { g_tbar = 1; g_dragging = 0; } else { g_tbar = lv / 512.0; g_dragging = 1; }
+        rok(r, ""); return;
+    }
+    if (!strcmp(v, "SLOW") || !strcmp(v, "MEDM") || !strcmp(v, "FAST")) { if (busy()) rfail(r, "busy"); else { set_speed(v[0] == 'M' ? 'M' : v[0]); rok(r, "%s", g_status); } return; }
+    if (!strcmp(v, "FREZ")) { if (busy()) rfail(r, "busy"); else { do_freeze(); rok(r, "%s", g_frozen ? "frozen" : "live"); } return; }
+    if (!strcmp(v, "LVID") || !strcmp(v, "FVID")) { int want = v[0] == 'F'; if (busy()) rfail(r, "busy"); else { if (g_frozen != want) do_freeze(); rok(r, "%s", g_frozen ? "frozen" : "live"); } return; }
+    if (!strcmp(v, "NOPR")) { rok(r, ""); return; }
+    if (!strcmp(v, "FRES")) { g_frame_base = g_fields / 2; rok(r, ""); return; }
+    if (!strcmp(v, "WAIT")) {                             /* answers the milliseconds to wait; remote.c sleeps, not the UI thread */
+        if (r->argc < 2) { rfail(r, "WAIT needs a frame count"); return; }
+        if (!strcmp(A1, "GPI")) { rok(r, "0"); return; }
+        long target = (long)g_frame_base + atol(a1), now = (long)(g_fields / 2), left = target - now;
+        rok(r, "%ld", left > 0 ? left * 1001 / 30 : 0); return;
+    }
+    if (!strcmp(v, "CLIP")) { if (r->argc < 2 || atoi(a1) < 0 || atoi(a1) > 257) rfail(r, "CLIP level 0-257"); else { g_clip = atoi(a1); rok(r, "(no luminance key in NT-Toaster yet: kept)"); } return; }
+    if (!strcmp(v, "KEYM") || !strcmp(v, "KBLK") || !strcmp(v, "KWHT")) { rfail(r, "no luminance key in NT-Toaster yet"); return; }
+    if (!strcmp(v, "KOFF")) { rok(r, ""); return; }
+
+    /* ---- grids and croutons */
+    if (!strcmp(v, "CHGR")) {
+        if (!A1[0] || A1[0] < 'A' || A1[0] - 'A' >= pages()) { rfail(r, "no grid %s (A-%c)", a1, 'A' + pages() - 1); return; }
+        g_page = A1[0] - 'A'; rok(r, ""); return;
+    }
+    if (!strcmp(v, "GRID") || !strcmp(v, "CKGD") || !strcmp(v, "RDGD") || !strcmp(v, "WTGD")) {
+        if (strlen(A1) != 3 || A1[0] < 'A' || A1[0] > 'Z' || A1[1] < '1' || A1[1] > '4' || A1[2] < '1' || A1[2] > '8') { rfail(r, "crouton address is grid letter, row 1-4, column 1-8, e.g. A31"); return; }
+        int idx = cell_any(A1);
+        if (!strcmp(v, "CKGD")) { rok(r, "%d", idx >= 0 && g_cells[idx].has_script); return; }
+        if (idx < 0) { rfail(r, "no crouton %s", A1); return; }
+        if (!g_cells[idx].has_script) { rfail(r, "%s %s is not captured yet", A1, g_cells[idx].label); return; }
+        if (!strcmp(v, "RDGD")) {
+            char sp = r->argc > 2 ? (char)toupper((unsigned char)r->argv[2][0]) : 0;
+            if (sp != 'S' && sp != 'M' && sp != 'F') { rfail(r, "RDGD crouton,S|M|F"); return; }
+            int n = cell_run_fields(idx, sp); if (n < 0) { char path[MAX_PATH]; sp = script_for(A1, sp, path); n = sp ? cell_run_fields(idx, sp) : -1; }
+            if (n < 0) rfail(r, "no recording"); else rok(r, "%d", n); return;
+        }
+        if (!strcmp(v, "WTGD")) { rfail(r, "the frame counts are in the recordings, which are read-only"); return; }
+        if (busy()) { rfail(r, "busy"); return; }
+        g_page = A1[0] - 'A' < pages() ? A1[0] - 'A' : g_page;
+        select_cell(idx); g_kmode = 0; g_knum = (A1[1] - '1') * 8 + (A1[2] - '1') + 1;
+        rok(r, "%s", g_status); return;
+    }
+    /* ---- the keypad */
+    if (!strcmp(v, "GOFX")) { g_kmode = 0; rok(r, ""); return; }
+    if (!strcmp(v, "GOLD")) { g_kmode = 1; rok(r, ""); return; }
+    if (!strcmp(v, "GOSA")) { g_kmode = 2; rok(r, ""); return; }
+    if (!strcmp(v, "GOCG") || !strcmp(v, "PAGE") || !strcmp(v, "BKLD") || !strcmp(v, "LDCG")) { rfail(r, "no character generator in NT-Toaster"); return; }
+    if (!strcmp(v, "KEYP") || !strcmp(v, "KEYN")) { int d = v[3] == 'P' ? 1 : -1, hi = g_kmode ? 999 : 32, lo = g_kmode ? 0 : 1; g_knum += d; if (g_knum > hi) g_knum = hi; if (g_knum < lo) g_knum = lo; rok(r, "%d", g_knum); return; }
+    if (!strcmp(v, "DOEN")) {
+        if (g_kmode == 0) { int idx = g_page * 32 + g_knum - 1; if (idx < 0 || idx >= g_ncells || !g_cells[idx].has_script) { rfail(r, "no effect at %d on this page", g_knum); return; } if (busy()) { rfail(r, "busy"); return; } select_cell(idx); rok(r, "%s", g_status); return; }
+        char num[8]; _snprintf(num, sizeof num, "%d", g_knum); r->argv[1] = num; r->argc = 2;
+        strcpy(a1, num);
+        v = g_kmode == 1 ? "FMLD" : "FMSV";
+    }
+    /* ---- framestore files */
+    if (!strcmp(v, "FMLD") || !strcmp(v, "FMXI") || !strcmp(v, "FMDL") || !strcmp(v, "FMRN") || !strcmp(v, "FMSV")) {
+        if (r->argc < 2 || !isdigit((unsigned char)a1[0]) || atoi(a1) > 999) { rfail(r, "%s needs a framestore number 0-999", v); return; }
+        int n = atoi(a1); char path[MAX_PATH]; int have = fs_find(n, path);
+        if (!strcmp(v, "FMXI")) { rok(r, "%d", have); return; }
+        if (!strcmp(v, "FMSV")) {
+            int bank = r->argc > 3 && (r->argv[3][0] == '2' || !_stricmp(r->argv[3], "DV2")) ? 1 : 0;
+            const char *label = r->argc > 2 && r->argv[2][0] ? r->argv[2] : g_fsname[bank][0] && g_fsname[bank][0] != '(' ? fs_label(g_fsname[bank]) : "NT-Toaster";
+            if (fs_save_numbered(n, label, bank, path)) { rfail(r, "could not write the file"); return; }
+            strncpy(g_fsname[bank], strrchr(path, '\\') + 1, 79); status("DV%d saved as framestore %03d (%s)", bank + 1, n, label);
+            rok(r, "framestores\\%s", strrchr(path, '\\') + 1); return;
+        }
+        if (!have) { rfail(r, "no framestore %03d", n); return; }
+        if (!strcmp(v, "FMDL")) { if (!DeleteFileA(path)) rfail(r, "could not delete it"); else rok(r, "deleted %s", strrchr(path, '\\') + 1); return; }
+        if (!strcmp(v, "FMRN")) {
+            if (r->argc < 3 || !r->argv[2][0]) { rfail(r, "FMRN number,name"); return; }
+            char dir[MAX_PATH], to[MAX_PATH], clean[80]; int k = 0; fs_folder(dir);
+            for (const char *p = r->argv[2]; *p && k < 60; p++) if (!strchr("\\/:*?\"<>|", *p)) clean[k++] = *p; clean[k] = 0;
+            _snprintf(to, sizeof to, "%s\\%03d.FS.%s", dir, n, clean);
+            if (!MoveFileExA(path, to, MOVEFILE_REPLACE_EXISTING)) rfail(r, "could not rename it"); else rok(r, "framestores\\%s", strrchr(to, '\\') + 1); return;
+        }
+        /* FMLD */
+        int bank = r->argc > 2 && (r->argv[2][0] == '2' || !_stricmp(r->argv[2], "DV2")) ? 1 : 0;
+        if (busy()) { rfail(r, "busy"); return; }
+        if (fs_load_file(bank, path, 0)) { rfail(r, "%s", g_status); return; }
+        status("DV%d: framestore %03d %s", bank + 1, n, fs_label(path)); g_knum = n;
+        rok(r, "DV%d %s", bank + 1, strrchr(path, '\\') + 1); return;
+    }
+    if (!strcmp(v, "FSCT")) { rok(r, "%d", fs_count()); return; }
+    if (!strcmp(v, "FSNM")) { rok(r, "framestores"); return; }
+    if (!strcmp(v, "FSDV") || !strcmp(v, "PJDV")) { rfail(r, "the framestore folder is fixed: framestores\\ in the data folder"); return; }
+    if (!strcmp(v, "FSCK") || !strcmp(v, "FSMK") || !strcmp(v, "PJCK") || !strcmp(v, "PJMK")) { rok(r, "1"); return; }
+    if (!strcmp(v, "PJXI")) { rok(r, "0"); return; }
+    if (!strcmp(v, "PJNM")) { rok(r, "projects"); return; }
+    if (!strcmp(v, "PJLD") || !strcmp(v, "PJSV") || !strcmp(v, "PJDL") || !strcmp(v, "PJRN")) { rfail(r, "no projects in NT-Toaster: the grid pages are fixed"); return; }
+    if (!strcmp(v, "CKTP") || !strcmp(v, "CKCG") || !strcmp(v, "CKLW")) { rok(r, "0"); return; }
+    if (!strcmp(v, "MEMC") || !strcmp(v, "MEMF")) { MEMORYSTATUSEX ms; ms.dwLength = sizeof ms; GlobalMemoryStatusEx(&ms); rok(r, "%llu", (unsigned long long)ms.ullAvailPhys); return; }
+    if (!strcmp(v, "QUIT")) { rfail(r, "QUIT is not accepted over the remote: close NT-Toaster at its own window"); return; }
+    {   /* documented Switcher commands with nothing to do here: accepted */
+        static const char *nop[] = { "TOWB", "TOSW", "DISW", "ENSW", "DIIM", "ENIM", "NOMO", "BACK", "BORD", "SGPI", "OGPI", "PJBD", "FSBD", "LDTP", "LDLW", "DPTP", "DPCG", "DPLW", "STTP", NULL };
+        for (int k = 0; nop[k]; k++) if (!strcmp(v, nop[k])) { rok(r, ""); return; }
+    }
+
+    /* ---- STAT */
+    if (!strcmp(v, "STAT")) {
+        if (!A1[0]) { rfail(r, "STAT what?"); return; }
+        if (!strcmp(A1, "MAIN")) rok(r, "%d", bus_bits(g_main));
+        else if (!strcmp(A1, "PREV")) rok(r, "%d", bus_bits(g_prev));
+        else if (!strcmp(A1, "OVLY")) rok(r, "0");
+        else if (!strcmp(A1, "FREZ")) rok(r, "%d", g_frozen ? -1 : 0);
+        else if (!strcmp(A1, "TEXT")) { char t[160]; keypad_text(t, sizeof t); rok(r, "%s", t); }
+        else if (!strcmp(A1, "TBAR")) rok(r, "%d", (int)(g_tbar * 512 + 0.5));
+        else if (!strcmp(A1, "KEYM")) rok(r, "OFF");
+        else if (!strcmp(A1, "CLIP")) rok(r, "%d", g_clip);
+        else if (!strcmp(A1, "SPED")) rok(r, "%d", g_speed == 'S' ? -1 : g_speed == 'F' ? 1 : 0);
+        else if (!strcmp(A1, "FCNT")) rok(r, "%d", g_fx ? tc_fx_fields(g_fx) - tc_fx_select_fields(g_fx) : 0);
+        else if (!strcmp(A1, "KNUM")) rok(r, "%d", g_knum);
+        else if (!strcmp(A1, "CARD")) rok(r, "%s", g_gen ? "4000" : "2000");
+        else if (!strcmp(A1, "PAGE")) rok(r, "%c", 'A' + g_page);
+        else if (!strcmp(A1, "CELL")) rok(r, "%s", g_sel >= 0 ? g_cells[g_sel].cell : "");
+        else if (!strcmp(A1, "NAME")) rok(r, "%s", g_sel >= 0 ? g_cells[g_sel].label : "");
+        else if (!strcmp(A1, "SPEED")) rok(r, "%c", g_speed);
+        else if (!strncmp(A1, "IN", 2) && A1[2] >= '1' && A1[2] <= '4' && !A1[3]) rok(r, "%s", g_in[A1[2] - '1'].src);
+        else if (!strcmp(A1, "DV1") || !strcmp(A1, "DV2")) rok(r, "%s", g_fsname[A1[2] - '1']);
+        else if (!strcmp(A1, "REC")) rok(r, "%s", g_rec.on ? g_rec.target : "OFF");
+        else if (!strcmp(A1, "STREAM")) rok(r, "%s", g_stream.on ? g_stream.target : "OFF");
+        else if (!strcmp(A1, "NDI")) rok(r, "%s", g_ndi_out ? "ON" : "OFF");
+        else if (!strcmp(A1, "SOUND")) rok(r, "%s", g_sound ? "ON" : "OFF");
+        else if (!strcmp(A1, "BUSY")) rok(r, "%d", busy());
+        else if (!strcmp(A1, "FIELDS")) rok(r, "%u", g_fields);
+        else if (!strcmp(A1, "FRAMES")) rok(r, "%u", g_frames);
+        else if (!strcmp(A1, "CLIENTS")) rok(r, "%d", remote_clients());
+        else if (!strcmp(A1, "STATUS")) rok(r, "%s", g_status);
+        else rfail(r, "STAT %s: not one of MAIN PREV OVLY FREZ TEXT TBAR KEYM CLIP SPED FCNT KNUM CARD PAGE CELL NAME SPEED IN1-4 DV1 DV2 REC STREAM NDI SOUND BUSY FIELDS FRAMES CLIENTS STATUS", A1);
+        return;
+    }
+
+    /* ---- what the Amiga never had */
+    if (!strcmp(v, "IN")) {
+        int n = atoi(a1);
+        if (n < 1 || n > 4) { rfail(r, "IN 1-4 [source]"); return; }
+        if (r->argc < 3) { rok(r, "%s", g_in[n - 1].src); return; }
+        char src[512], full[MAX_PATH]; strncpy(src, r->argv[2], sizeof src - 1); src[sizeof src - 1] = 0;
+        if (!strchr(src, ':') && src[0] != '\\' && src[0] != '/') {        /* a name inside the data folder */
+            _snprintf(full, sizeof full, "%s\\%s", g_dataroot, src);
+            if (GetFileAttributesA(full) != INVALID_FILE_ATTRIBUTES) strcpy(src, full);
+        }
+        set_input_source(n - 1, src); rok(r, "input %d: %s", n, src); return;
+    }
+    if (!strcmp(v, "CARD")) {
+        if (!A1[0]) { rok(r, "%s", g_gen ? "4000" : "2000"); return; }
+        int gen = !strcmp(A1, "4000") || !strcmp(A1, "3.1") ? 1 : !strcmp(A1, "2000") || !strcmp(A1, "2.0") || !strcmp(A1, "ORIGINAL") ? 0 : -1;
+        if (gen < 0) { rfail(r, "CARD 2000|4000"); return; }
+        if (busy()) { rfail(r, "busy"); return; }
+        if (gen != g_gen) set_card(gen); rok(r, "%s", g_status); return;
+    }
+    if (!strcmp(v, "REC") || !strcmp(v, "RECORD")) {
+        int want = onoff(A1[0] ? A1 : NULL, g_rec.on); if (want < 0) { rfail(r, "REC ON|OFF"); return; }
+        if (want && !g_rec.on) { if (!rec_start()) { rfail(r, "could not start recording (ffmpeg: %s)", g_ffmpeg); return; } status("Recording Program to %s", g_rec.target); }
+        else if (!want && g_rec.on) { sink_stop(&g_rec); status("Recorded %s", g_rec.target); }
+        rok(r, "%s", g_rec.on ? g_rec.target : "OFF"); return;
+    }
+    if (!strcmp(v, "STREAM")) {
+        if (A1[0] && strchr(a1, ':')) { strncpy(g_stream_url, a1, sizeof g_stream_url - 1); ini_set("stream_url", g_stream_url); }
+        int want = A1[0] && !strchr(a1, ':') ? onoff(A1, g_stream.on) : A1[0] ? 1 : !g_stream.on;
+        if (want < 0) { rfail(r, "STREAM ON|OFF|url"); return; }
+        if (want && !g_stream.on) { if (!g_stream_url[0]) { rfail(r, "no stream address: STREAM rtmp://..."); return; } if (!stream_start()) { rfail(r, "could not start the stream"); return; } status("Streaming Program to %s", g_stream.target); }
+        else if (!want && g_stream.on) { sink_stop(&g_stream); status("Stream to %s ended", g_stream.target); }
+        rok(r, "%s", g_stream.on ? g_stream.target : "OFF"); return;
+    }
+    if (!strcmp(v, "NDI")) {
+        int want = onoff(A1[0] ? A1 : NULL, g_ndi_out != NULL); if (want < 0) { rfail(r, "NDI ON|OFF"); return; }
+        if (want != (g_ndi_out != NULL)) { if (want && !ndi_available()) { rfail(r, "NDI runtime not installed"); return; } ndi_out_toggle(); }
+        rok(r, "%s", g_ndi_out ? "ON" : "OFF"); return;
+    }
+    if (!strcmp(v, "SOUND")) { int want = onoff(A1[0] ? A1 : NULL, g_sound); if (want < 0) { rfail(r, "SOUND ON|OFF"); return; } g_sound = want; rok(r, "%s", g_sound ? "ON" : "OFF"); return; }
+    if (!strcmp(v, "STATUS")) { rok(r, "%s", g_status); return; }
+    if (!strcmp(v, "VERSION")) { rok(r, "NT-Toaster shell alpha 4; remote protocol 1 (plain lines + ToastMaster 1991); card %s", g_gen ? "4000" : "original"); return; }
+    rfail(r, "unknown command %s (HELP lists them)", v);
+}
+
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
     (void)prev; (void)cmdline;
     char init_in[4][512] = { "", "", "", "" };
@@ -1630,13 +2004,15 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
         _snprintf(p, sizeof p, "%s\\..\\build.bat", g_exedir); dev = GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES;
         _snprintf(g_scripts_root, sizeof g_scripts_root, dev ? "%s\\..\\..\\player\\scripts" : "%s\\scripts", g_exedir);
         _snprintf(g_recdir, sizeof g_recdir, dev ? "%s\\..\\..\\recordings" : "%s\\recordings", g_exedir);
+        _snprintf(g_dataroot, sizeof g_dataroot, dev ? "%s\\..\\.." : "%s", g_exedir);   /* the remote's file sandbox */
         _snprintf(p, sizeof p, "%s\\ffmpeg.exe", g_exedir);
         strcpy(g_ffmpeg, GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES ? p : "ffmpeg.exe");
     }
     _snprintf(g_ini, sizeof g_ini, "%s\\..\\nt-toaster.ini", g_exedir);
     { char probe[MAX_PATH]; _snprintf(probe, sizeof probe, "%s\\..\\build.bat", g_exedir); if (GetFileAttributesA(probe) == INVALID_FILE_ATTRIBUTES) _snprintf(g_ini, sizeof g_ini, "%s\\nt-toaster.ini", g_exedir); }
     ini_get("stream_url", g_stream_url, sizeof g_stream_url, "");
-    { char v[8]; ini_get("scale", v, sizeof v, "0"); g_scale = atoi(v); ini_get("tips", v, sizeof v, "1"); g_tips = atoi(v) != 0; ini_get("aspect", v, sizeof v, "tv"); g_tv = strcmp(v, "square") != 0; ini_get("hold_sound", v, sizeof v, "0"); g_hold_sound = atoi(v) != 0; ini_get("dv1", g_dvfile[0], MAX_PATH, ""); ini_get("dv2", g_dvfile[1], MAX_PATH, ""); }
+    { char v[8]; ini_get("scale", v, sizeof v, "0"); g_scale = atoi(v); ini_get("tips", v, sizeof v, "1"); g_tips = atoi(v) != 0; ini_get("aspect", v, sizeof v, "tv"); g_tv = strcmp(v, "square") != 0; ini_get("hold_sound", v, sizeof v, "0"); g_hold_sound = atoi(v) != 0; ini_get("dv1", g_dvfile[0], MAX_PATH, ""); ini_get("dv2", g_dvfile[1], MAX_PATH, "");
+      ini_get("remote_port", v, sizeof v, "0"); g_remote_port = atoi(v); ini_get("remote_bind", g_remote_bind, sizeof g_remote_bind, "127.0.0.1"); ini_get("remote_com", g_remote_com, sizeof g_remote_com, ""); }
     for (int n = 0; n < 4; n++) { char key[12]; _snprintf(key, sizeof key, "in%d", n + 1); ini_get(key, init_in[n], sizeof init_in[n], ""); _snprintf(key, sizeof key, "in%d_audio", n + 1); ini_get(key, g_in[n].adev, sizeof g_in[n].adev, ""); }
     for (int i = 1; i < __argc; i++) {
         if (!strcmp(__argv[i], "--scripts") && i + 1 < __argc) strcpy(g_scripts_root, __argv[++i]);
@@ -1647,6 +2023,9 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
         else if (!strcmp(__argv[i], "--card") && i + 1 < __argc) start_gen = !strcmp(__argv[++i], "4000");
         else if (!strcmp(__argv[i], "--stream") && i + 1 < __argc) strncpy(g_stream_url, __argv[++i], sizeof g_stream_url - 1);
         else if (!strcmp(__argv[i], "--mute")) g_sound = 0;
+        else if (!strcmp(__argv[i], "--remote") && i + 1 < __argc) g_remote_port = atoi(__argv[++i]);
+        else if (!strcmp(__argv[i], "--remote-bind") && i + 1 < __argc) strncpy(g_remote_bind, __argv[++i], sizeof g_remote_bind - 1);
+        else if (!strcmp(__argv[i], "--remote-com") && i + 1 < __argc) strncpy(g_remote_com, __argv[++i], sizeof g_remote_com - 1);
         else if (!strcmp(__argv[i], "--scale") && i + 1 < __argc) g_scale = atoi(__argv[++i]);
         else if (!strcmp(__argv[i], "--aspect") && i + 1 < __argc) g_tv = strcmp(__argv[++i], "square") != 0;
         else if (!strcmp(__argv[i], "--dv1") && i + 1 < __argc) strncpy(g_dvfile[0], __argv[++i], MAX_PATH - 1);
@@ -1707,6 +2086,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
     g_small = CreateFontA(13, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, ANSI_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
     g_big = CreateFontA(24, 0, 0, 0, FW_BOLD, 0, 0, 0, ANSI_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
     ShowWindow(hwnd, show); UpdateWindow(hwnd);
+    if ((g_remote_port > 0 || g_remote_com[0]) && remote_start(hwnd, g_remote_bind, g_remote_port, g_remote_com, g_dataroot)) status("Remote control on %s (ToastMaster protocol and plain lines; HELP lists the commands).  %s", remote_describe(), g_status);
 
     LARGE_INTEGER freq, now, start; QueryPerformanceFrequency(&freq); QueryPerformanceCounter(&start);
     double period = 1001.0 / 60000.0, next = 0;
@@ -1779,5 +2159,6 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
     for (int n = 0; n < 4; n++) { g_in[n].stop = 1; if (g_in[n].process) TerminateProcess(g_in[n].process, 0); }
     for (int n = 0; n < 4; n++) WaitForSingleObject(g_in[n].thread, 1500);
     WaitForSingleObject(mixer, 1000);
+    remote_stop();
     return 0;
 }
