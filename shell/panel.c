@@ -233,19 +233,15 @@ void panel_compose(panel_t *p, const panel_state_t *st, uint32_t *out) {
       hit_add(p, P->frz_x, P->frz_y, P->frz_w, P->frz_h, PH_FREEZE, 0);
       hit_add(p, P->load_x, P->load_y, P->load_w, P->load_h, PH_FSLOAD, 0);
       if (P->save_w) hit_add(p, P->save_x, P->save_y, P->save_w, P->save_h, PH_FSSAVE, 0); }
-    /* tabs */
+    /* tabs (a page beyond them, NT-Toaster's hidden page G, keeps the last tab lit) */
+    int lit_tab = st->page >= P->ntabs ? P->ntabs - 1 : st->page;
     for (int k = 0; k < P->ntabs; k++) {
         int x = P->tab_x + P->tab_dx * k; snprintf(nm, sizeof nm, "tab_%c", 'A' + k); const piece_t *t = piece(p, nm);
         snprintf(nm, sizeof nm, "tab_%c_lit", 'A' + k); const piece_t *tl = piece(p, nm);
-        if (t && k == st->page && tl) p_blit(p, tl, x, P->tab_y, BL_OPAQUE);
-        else if (t) p_blit(p, t, x, P->tab_y, k == st->page ? BL_LIT : k < pages ? BL_OPAQUE : BL_DIM);
-        else { p_button(p, x, P->tab_y, P->tab_w, P->tab_h, k == st->page); char b[2] = { (char)('A' + k), 0 }; p_text_centred(p, x, P->tab_y + 4, P->tab_w, b); }
+        if (t && k == lit_tab && tl) p_blit(p, tl, x, P->tab_y, BL_OPAQUE);
+        else if (t) p_blit(p, t, x, P->tab_y, k == lit_tab ? BL_LIT : k < pages ? BL_OPAQUE : BL_DIM);
+        else { p_button(p, x, P->tab_y, P->tab_w, P->tab_h, k == lit_tab); char b[2] = { (char)('A' + k), 0 }; p_text_centred(p, x, P->tab_y + 4, P->tab_w, b); }
         if (k < pages) hit_add(p, x, P->tab_y, P->tab_w, P->tab_h, PH_TAB, k);
-    }
-    if (pages > P->ntabs) {                           /* the 2.0 screen has six tabs: page G, NT-Toaster's own, gets a small seventh (its letter is the shell's) */
-        int x = P->tab_x + P->tab_dx * P->ntabs, w = PANEL_W - 2 - x; if (w > 34) w = 34;
-        p_button(p, x, P->tab_y, w, P->tab_h, st->page == P->ntabs);
-        hit_add(p, x, P->tab_y, w, P->tab_h, PH_TAB, P->ntabs);
     }
     /* the bus rows */
     for (int row = 0; row < 2; row++) {

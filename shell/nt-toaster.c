@@ -989,6 +989,8 @@ static void layout(void) {
     g_winw = x + mw + MARGIN; g_winh = MARGIN + H + MARGIN;
 }
 static int pages(void) { return panel_pages(g_ncells); }
+static int tabs(void) { int n = g_gen ? 9 : 6; return n < pages() ? n : pages(); }        /* the pages with a tab; beyond them: Ctrl-click on the last tab, or Ctrl+PgDn */
+static int hidden_pages(void) { return pages() > tabs(); }
 
 static double transition_pos(void) {
     if (g_fxpos >= 0 && g_run) { int n = tc_fx_fields(g_run) - g_run_first; return g_hold.period ? (double)(g_fxpos - g_run_first) / (double)(g_hold.end > g_run_first ? g_hold.end - g_run_first : 1) * 0.5 : (double)(g_fxpos - g_run_first) / (double)(n > 0 ? n : 1); }
@@ -1023,10 +1025,6 @@ static void overlay_keypad(void) {
         SetTextColor(dc, RGB(240, 240, 240)); rn.left += 4; rn.right -= 2;
         DrawTextA(dc, text, -1, &rn, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
         DrawTextA(dc, num, -1, &rk, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-        if (pages() > 6) {                                /* the letter of the seventh tab, page G */
-            RECT rg = { 396 + 48 * 6, 233, 396 + 48 * 6 + 30, 233 + 18 }; SetTextColor(dc, g_page == 6 ? RGB(20, 20, 20) : RGB(235, 235, 235));
-            DrawTextA(dc, "G", -1, &rg, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-        }
     } else {
         RECT r = { 542, 320, 698, 336 }; const char *nm = g_fsname[0];
         if (!nm[0]) { SelectObject(dc, old); return; }                     /* nothing loaded: the skin's own text stays */
@@ -1188,7 +1186,7 @@ static void tip_for(int x, int y, char *s, int cap) {
         _snprintf(s, cap, "%s   %s\n%s", c->cell, c->label, n ? (n > 1 ? "recorded at " : "recorded at ") : "no recording yet");
         if (n) strncat(s, have, cap - strlen(s) - 1);
         break; }
-    case PH_TAB: _snprintf(s, cap, "Effects page %c (PgUp / PgDn)", 'A' + h->arg); break;
+    case PH_TAB: _snprintf(s, cap, "Effects page %c (PgUp / PgDn)%s", 'A' + h->arg, h->arg == tabs() - 1 && hidden_pages() ? ".  Ctrl-click: the page the Toaster never had" : ""); break;
     case PH_BUSP: if (h->arg == BUS_BKG) strncpy(s, "BKG: the background matte on Program (key B)", cap - 1);
                  else if (h->arg >= BUS_DV1) _snprintf(s, cap, "DV%d, framestore bank %d, on Program (key %d)%s%s.  Right-click: load a framestore file into it, or save it as one.", h->arg - 4, h->arg - 4, h->arg, g_fsname[h->arg - BUS_DV1][0] ? ". It holds " : "", g_fsname[h->arg - BUS_DV1]);
                  else _snprintf(s, cap, "Input %d on Program (key %d).  B: the background matte.", h->arg, h->arg); break;
@@ -1586,7 +1584,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (!h) return 0;
         switch (h->kind) {
         case PH_CELL: if (g_page * 32 + h->arg < g_ncells) select_cell(g_page * 32 + h->arg); break;
-        case PH_TAB: g_page = h->arg; break;
+        case PH_TAB: g_page = (GetKeyState(VK_CONTROL) < 0 && h->arg == tabs() - 1 && hidden_pages()) ? tabs() : h->arg; break;   /* Ctrl-click on the last tab: the hidden page */
         case PH_BUSP: set_bus(0, h->arg); break;
         case PH_BUSV: set_bus(1, h->arg); break;
         case PH_TAKE: do_take(); break;
@@ -1630,7 +1628,9 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case VK_F1: show_about(hwnd); break;
         case VK_F9: toggle_record(); break;
         case VK_F10: toggle_stream(hwnd); break;
-        case VK_PRIOR: g_page = (g_page + pages() - 1) % pages(); break; case VK_NEXT: g_page = (g_page + 1) % pages(); break;
+        case VK_PRIOR: case VK_NEXT: {                     /* PgUp / PgDn cycle the tabbed pages; with Ctrl, the hidden ones too */
+            int n = GetKeyState(VK_CONTROL) < 0 ? pages() : tabs(); if (g_page >= n) g_page = n - 1;
+            g_page = (g_page + (wp == VK_NEXT ? 1 : n - 1)) % n; break; }
         case VK_ESCAPE: PostQuitMessage(0); break;
         }
         return 0;
