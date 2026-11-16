@@ -37,6 +37,7 @@ struct tc_card {
     tc_dve *dve;
     /* grabs waiting to be encoded into a bank, and decoded bank caches (picture + rows below) */
     tc_rgba *pending[TC_BANKS]; int has_pending[TC_BANKS];
+    int live_record;                                   /* record ABSE (live) fields: see tc_card_set_live_record */
     tc_rgba *decoded[TC_BANKS]; int decoded_rows[TC_BANKS];
     /* outputs and scratch */
     tc_rgba *program, *preview, *last_program, *a, *b, *src, *src2;
@@ -65,6 +66,7 @@ tc_card *tc_card_create(tc_generation gen) {
     c->key = (uint8_t *)calloc(TC_PICTURE_PIXELS, 1);
     c->codes = (int8_t *)calloc(TC_PICTURE_PIXELS, 1);
     c->live_input = c->rec_bank = c->rec_bank_prev = -1;
+    c->live_record = 1;
     c->noise = 0x12345678u;   /* the fork's seed, so snow is bit-identical */
     fill(c->program, black()); fill(c->preview, black()); fill(c->last_program, black());
     return c;
@@ -124,6 +126,7 @@ static void settle(tc_card *c, int bank) {
 /* The caller may write into the banks (a framestore file load), so the decoded pictures are dropped too. */
 tc_framestore *tc_card_banks(tc_card *c) { settle(c, 0); settle(c, 1); invalidate(c, 0); invalidate(c, 1); return c->fs; }
 void tc_card_settle(tc_card *c) { settle(c, 0); settle(c, 1); }
+void tc_card_set_live_record(tc_card *c, int on) { c->live_record = on != 0; }
 const tc_framestore *tc_card_banks_raw(const tc_card *c) { return c->fs; }
 
 /* The decoded bank: `rows` picture rows (480, or every row to the end of the bank for a DVE). */
@@ -488,6 +491,7 @@ static void produce_outputs(tc_card *c) {
 int tc_card_end_field(tc_card *c) {
     c->stats.fields++;
     int record = c->record_lines > 0;
+    if (record && !c->live_record && tc_abse(&c->regs)) record = 0;   /* live digitising declined: the banks keep their stills */
     c->record_lines = 0;
     c->live = record && tc_abse(&c->regs);
     { tc_mux is = tc_is(&c->regs); c->live_input = (record || c->live) && is <= TC_MUX_VID3 ? (int)is : -1; }

@@ -103,6 +103,13 @@ analog overlay through DV1 with the digitiser pointed at it, which the card mode
 feeds the overlay source itself as the fill. A transition's own recorded headers take the key off while it runs; it
 comes back after. The 3.1 screen's SUPERIMPOSE section is still inactive.
 
+## The banks during effects
+
+The recorded effects come from a Switcher in its live state, where the card refreshes the banks from the input every
+field, and the DVEs grab Program into a bank to fly it. Here DV1 and DV2 hold stills you loaded or froze, so the card is
+told to ignore the live refresh (`tc_card_set_live_record`) and the shell saves both banks when a transition starts and
+puts them back when it ends: a flying DVE still flies the grab, and the framestore is there again afterwards.
+
 ## Page G: NT-Toaster's own page
 
 The 2.0 grid has a seventh page, G, that the Amiga never had: its first row holds the wipes made for the NewTek 40th

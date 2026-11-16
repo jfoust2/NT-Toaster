@@ -55,6 +55,11 @@ TC_API const tc_rgba *tc_card_preview(const tc_card *c);
  * as that input). The rest of the picture is framestore stills, matte or black. */
 TC_API void tc_card_program_shares(const tc_card *c, float shares[TC_INPUTS]);
 TC_API const tc_regs *tc_card_regs(const tc_card *c);
+/* Live digitising: record lines with ABSE set (the Switcher's live state, a bank refreshed from the input every
+ * field). On by default, as the card does it. Off, those fields are not recorded and the banks keep what they hold;
+ * grabs (ABSE clear) still land. For a host whose banks are stills, loaded or frozen, that the effects must not
+ * overwrite (the recordings were made from a Switcher in live mode). */
+TC_API void tc_card_set_live_record(tc_card *c, int on);
 TC_API tc_framestore *tc_card_banks(tc_card *c);   /* pending grabs are encoded first */
 TC_API void tc_card_settle(tc_card *c);            /* encode pending grabs into the banks now */
 TC_API const tc_framestore *tc_card_banks_raw(const tc_card *c);   /* banks as stored, pending grabs not encoded */

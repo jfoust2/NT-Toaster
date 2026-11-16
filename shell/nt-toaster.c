@@ -733,9 +733,11 @@ static int idle_field(int with_burst) {
 
 static void request_cut(void) { g_burst = 4; g_cutpos = 0; }
 
+static void banks_restore(void);
 /* Put the card back on plain Program at once (the T-bar was pulled back or let go at the top). */
 static int back_to_program(void) {
     int done = 0, n = (g_gen == 1 && g_cut) ? 16 : 2;
+    banks_restore();
     request_cut();
     for (int k = 0; k < n; k++) done |= idle_field(1) == 1;
     g_burst = 2;
@@ -788,9 +790,24 @@ static void select_cell(int idx) {
 
 static void swap_buses(void) { int t = g_main; g_main = g_prev; g_prev = t; request_cut(); }
 
+/* The banks around a transition. The recorded effects were captured from a Switcher in its live state, where the
+   banks are refreshed from the input, and the DVEs grab Program into a bank to fly it; here the banks hold stills
+   the user loaded or froze, so they are saved when a transition starts and put back when it ends. */
+static tc_framestore *g_banks_kept; static int g_banks_kept_valid = 0;
+static void banks_save(void) {
+    if (!g_banks_kept) g_banks_kept = (tc_framestore *)malloc(sizeof *g_banks_kept);
+    if (!g_banks_kept) return;
+    memcpy(g_banks_kept, tc_card_banks(g_card), sizeof *g_banks_kept); g_banks_kept_valid = 1;
+}
+static void banks_restore(void) {
+    if (!g_banks_kept_valid) return;
+    memcpy(tc_card_banks(g_card), g_banks_kept, sizeof *g_banks_kept);   /* tc_card_banks drops the decoded pictures */
+}
+
 /* After an effect: did it swap the buses? The card's A bus tells (DVE effects park it on a framestore: swap). */
 static void after_effect(void) {
     int am = (int)tc_am(tc_card_regs(g_card));
+    banks_restore(); g_banks_kept_valid = 0;
     if (am == g_main - 1) request_cut(); else swap_buses();
     g_tbar = 0;
 }
@@ -802,6 +819,7 @@ static void do_auto(void) {
         g_run = g_tfx; g_run_first = tc_fx_select_fields(g_tfx); g_fxpos = g_tcur + 1; g_tcur = -1; g_dragging = 0; g_hold.period = 0; return;
     }
     if (!g_fx) { do_take(); return; }
+    banks_save();
     g_run = g_fx; g_run_first = tc_fx_select_fields(g_fx); g_fxpos = g_run_first; g_hold = hold_of(g_fx); g_holding = 0; g_release = 0;
 }
 static void set_bus(int which, int source) {
@@ -903,6 +921,7 @@ static void set_card(int gen) {
     g_sel = -1; g_page = 0; g_gen = gen ? 1 : 0; g_speed = 'M';
     if (g_card) tc_card_destroy(g_card);
     g_card = tc_card_create(g_gen ? TC_4000 : TC_ORIGINAL);
+    tc_card_set_live_record(g_card, 0);              /* the banks are stills here: the recorded effects' live digitising must not overwrite them */
     for (int n = 0; n < 4; n++) tc_card_set_input(g_card, n, g_inpic[n]);
     _snprintf(g_scripts, sizeof g_scripts, "%s\\%s", g_scripts_root, g_gen ? "3.1" : "2.0");
     char path[MAX_PATH];
@@ -957,7 +976,7 @@ static int engine_field(void) {
             for (int k = g_tcur + 1; k <= last; k++) done |= tc_fx_play_field(g_tfx, k, g_card, g_main, g_prev) == 1;
             g_tcur = -1; after_effect();
         } else if (!g_dragging && g_tbar <= 0.001) {     /* released at the top: back to Program */
-            g_tcur = -1; done = back_to_program();
+            g_tcur = -1; done = back_to_program(); g_banks_kept_valid = 0;
         } else {
             if (g_tcur < 0) g_tcur = a - 1;
             if (target < g_tcur) { back_to_program(); g_tcur = a - 1; }     /* pulled back: start over from Program and run forward again */
@@ -1718,7 +1737,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     for (int k = 0; k < g_ncells && pick < 0; k++) if (g_cells[k].has_script) pick = k;
                     if (pick >= 0) select_cell(pick);
                 }
-                if (g_tfx) { g_dragging = 1; SetCapture(hwnd); tbar_from_mouse(y); }
+                if (g_tfx) { if (g_tcur < 0) banks_save(); g_dragging = 1; SetCapture(hwnd); tbar_from_mouse(y); }
             }
             break;
         }
@@ -1985,6 +2004,7 @@ void shell_remote(remote_req *r) {
         int lv = atoi(a1); if (lv < 0 || lv > 512) { rfail(r, "TBAR level out of range (0-512)"); return; }
         if (g_fxpos >= 0) { rfail(r, "busy: AUTO is running"); return; }
         if (!g_tfx) { rfail(r, "no effect selected (or it has no recording to scrub)"); return; }
+        if (g_tcur < 0 && lv > 0) banks_save();
         if (lv == 0) { g_tbar = 0; g_dragging = 0; } else if (lv >= 512) { g_tbar = 1; g_dragging = 0; } else { g_tbar = lv / 512.0; g_dragging = 1; }
         rok(r, ""); return;
     }
