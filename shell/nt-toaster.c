@@ -1007,6 +1007,35 @@ static void compose_panel(void) {
     panel_compose(g_panel, &st, g_pbits);
 }
 
+/* The keypad's text is part of the skin picture (the Switcher screen it was cut from showed "TRJ1 On", 011); the live
+   values are drawn over it: on the 2.0 panel the selected effect's name and number (or the framestore the keypad is on),
+   on the 3.1 panel the framestore in DV1 and its number. Coordinates measured on the skins' background pictures. */
+static void keypad_text(char *out, size_t cap);
+static int g_knum_shown(void);
+static void fill(HDC dc, const RECT *r, COLORREF c);
+static void overlay_keypad(void) {
+    HDC dc = g_pdc; char text[80], num[8]; HGDIOBJ old = SelectObject(dc, g_small);
+    SetBkMode(dc, TRANSPARENT);
+    if (g_gen == 0) {
+        RECT rn = { 488, 262, 672, 278 }, rk = { 488, 283, 541, 299 };
+        keypad_text(text, sizeof text); _snprintf(num, sizeof num, "%03d", g_knum_shown());
+        fill(dc, &rn, RGB(0, 0, 0)); fill(dc, &rk, RGB(0, 0, 0));
+        SetTextColor(dc, RGB(240, 240, 240)); rn.left += 4; rn.right -= 2;
+        DrawTextA(dc, text, -1, &rn, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+        DrawTextA(dc, num, -1, &rk, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    } else {
+        RECT r = { 542, 320, 698, 336 }; const char *nm = g_fsname[0];
+        if (!nm[0]) { SelectObject(dc, old); return; }                     /* nothing loaded: the skin's own text stays */
+        int n = strlen(nm) > 7 && nm[3] == '.' && nm[6] == '.' && isdigit((unsigned char)nm[0]) ? atoi(nm) : -1;
+        _snprintf(text, sizeof text, "%s", n >= 0 ? nm + 7 : nm); if (n < 0 && text[0] == '(') { memmove(text, text + 1, strlen(text)); char *e = strchr(text, ')'); if (e) *e = 0; }
+        fill(dc, &r, RGB(144, 146, 144)); SetTextColor(dc, RGB(16, 16, 16));
+        RECT rl = { r.left + 4, r.top, r.right - 44, r.bottom }, rr = { r.right - 44, r.top, r.right - 18, r.bottom };
+        DrawTextA(dc, text, -1, &rl, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+        if (n >= 0) { _snprintf(num, sizeof num, "%d", n); DrawTextA(dc, num, -1, &rr, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX); }
+    }
+    SelectObject(dc, old);
+}
+
 static void blit_pic(HDC dc, const RECT *r, const tc_rgba *bgra) {
     BITMAPINFO bi; memset(&bi, 0, sizeof bi);
     bi.bmiHeader.biSize = sizeof bi.bmiHeader; bi.bmiHeader.biWidth = PW; bi.bmiHeader.biHeight = -PH;
@@ -1060,6 +1089,7 @@ static void paint(HWND hwnd, HDC wdc) {
     }
     /* the panel: at the TV aspect through the row resampler, then enlarged by a whole number without filtering */
     compose_panel();
+    overlay_keypad();
     { HDC src = g_pdc; int sh = PANEL_H;
       if (g_tv) { resample_tv(); src = g_tvdc; sh = PANEL_TV_H; }
       if (g_scale == 1) BitBlt(dc, g_px, g_py, PANEL_W, sh, src, 0, 0, SRCCOPY);
@@ -1750,6 +1780,7 @@ static int cell_run_fields(int idx, char sp) {              /* fields of the cel
     tc_fx *t = tc_fx_load_file(path); if (!t) return -1;
     int n = tc_fx_fields(t) - tc_fx_select_fields(t); tc_fx_free(t); return n;
 }
+static int g_knum_shown(void) { return g_kmode == 0 ? (g_sel >= 0 ? g_sel % 32 + 1 : 0) : g_knum; }
 static void keypad_text(char *out, size_t cap) {
     if (g_kmode == 0) _snprintf(out, cap, "%s", g_sel >= 0 ? g_cells[g_sel].label : "");
     else { char p[MAX_PATH]; _snprintf(out, cap, "FrameStore %03d%s%s", g_knum, fs_find(g_knum, p) ? " " : "", fs_find(g_knum, p) ? fs_label(p) : ""); }
@@ -2086,7 +2117,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
     g_small = CreateFontA(13, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, ANSI_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
     g_big = CreateFontA(24, 0, 0, 0, FW_BOLD, 0, 0, 0, ANSI_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
     ShowWindow(hwnd, show); UpdateWindow(hwnd);
-    if ((g_remote_port > 0 || g_remote_com[0]) && remote_start(hwnd, g_remote_bind, g_remote_port, g_remote_com, g_dataroot)) status("Remote control on %s (ToastMaster protocol and plain lines; HELP lists the commands).  %s", remote_describe(), g_status);
+    if ((g_remote_port > 0 || g_remote_com[0]) && remote_start(hwnd, g_remote_bind, g_remote_port, g_remote_com, g_dataroot)) status("Remote control on %s: the Switcher's ARexx commands and the 1991 ToastMaster protocol (HELP lists them, REMOTE.md explains).", remote_describe());
 
     LARGE_INTEGER freq, now, start; QueryPerformanceFrequency(&freq); QueryPerformanceCounter(&start);
     double period = 1001.0 / 60000.0, next = 0;

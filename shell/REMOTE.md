@@ -78,7 +78,7 @@ on the same connection as the plain lines; the first byte of a command tells the
 
 | bytes | meaning | answer |
 |---|---|---|
-| `ESC` *verb*`,`*arg*`,`*arg* `GS` | a Switcher command (an ARexx call; arguments after commas) | `ESC NAK` on failure, `ESC ACK` on success, `ESC` *result* `ACK` when there is a result |
+| `ESC` *verb*`,`*arg*`,`*arg* `GS` | a Switcher command (an ARexx call; arguments after commas) | `ESC NAK` on failure, `ESC ACK` on success; a query (STAT, CKGD, RDGD, FMXI, FSCT, MEMC, CK*, KEYP/KEYN, `IN n`, VERSION...) answers `ESC` *result* `ACK`. Action verbs answer a bare ACK, as the real Switcher did; in the plain-line framing they say what they did |
 | `SUB` *host line* `EM` | a ToastMaster command (below) | its output, then the prompt `ToastMaster> ` |
 
 ESC = 0x1B, GS = 0x1D, SUB = 0x1A, EM = 0x19, FS = 0x1C, CAN = 0x18, ACK = 0x06, NAK = 0x15.
@@ -103,7 +103,9 @@ to the port instead of being a server,
 serial2 = nullmodem server:127.0.0.1 port:2323 transparent:1
 ```
 
-(C:\DOSBox-X\vm\ToastMaster\ToastMaster.conf; the Python emulator of the Amiga side is not needed then).
+(C:\DOSBox-X\vm\ToastMaster\ToastMaster-NT.conf; the Python emulator of the Amiga side is not needed then).
+Verified 2026-11-15: the 1991 program's buttons (sources, effects, grid letters, S/M/F, TAKE, AUTO, FREEZE) drive
+NT-Toaster; its T-bar sends AUTO, as its source does. `tmtap.py` in that folder logs the traffic between the two.
 A real 1991 machine connects through a USB serial adapter and a null-modem cable with `--remote-com`.
 
 ## The Switcher's verbs (Toaster 2.0 ARexx, ARexxStuff / ARexx.doc 1991)

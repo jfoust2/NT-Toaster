@@ -330,17 +330,25 @@ static void execute(conn_t *c, int argc, char **argv, int filev, answer_t *a) {
 }
 
 /* ------------------------------------------------------------------ ToastMaster framing (tmx.c) */
-static void rexxstatus(conn_t *c, const answer_t *a) {       /* ESC NAK, or ESC [result] ACK */
+/* The Switcher answered a query (STAT, CKGD, RDGD, FMXI ...) with a result and an action with a bare ACK; a 1991
+   client may take any result for a query answer, so only these verbs carry text in the ToastMaster framing. */
+static int is_query(const char *verb) {
+    static const char *q[] = { "STAT", "CKGD", "RDGD", "FMXI", "FSCT", "FSNM", "MEMC", "MEMF", "CKTP", "CKCG", "CKLW", "PJXI", "PJNM", "PJCK", "FSCK", "PJMK", "FSMK", "KEYP", "KEYN",
+                               "VERSION", "STATUS", "HELP", "PWD", "DIR", "TYPE", "GET", NULL };
+    for (int k = 0; q[k]; k++) if (!_stricmp(verb, q[k])) return 1;
+    return 0;
+}
+static void rexxstatus(conn_t *c, const answer_t *a, int query) {   /* ESC NAK, or ESC [result] ACK */
     c_putc(c, ESC);
     if (a->rc) { c_putc(c, NAK); return; }
-    if (a->blob) c_write(c, a->blob, (int)a->blob_len); else if (a->text[0]) c_puts(c, a->text);
+    if (query) { if (a->blob) c_write(c, a->blob, (int)a->blob_len); else if (a->text[0]) c_puts(c, a->text); }
     c_putc(c, ACK);
 }
 static void rexx(conn_t *c, char *text) {                    /* an ARexx call: verb,arg,arg */
     char *argv[REMOTE_MAXARGS]; answer_t a;
     int argc = split_rexx(text, argv, REMOTE_MAXARGS);
     execute(c, argc, argv, 0, &a);                           /* the Switcher had no file verbs: those are host commands */
-    rexxstatus(c, &a);
+    rexxstatus(c, &a, argc > 0 && (is_query(argv[0]) || (!_stricmp(argv[0], "IN") && argc == 2) || (!_stricmp(argv[0], "CARD") && argc == 1)));
     free(a.blob);
 }
 static void toaster_unit(conn_t *c) {                        /* ESC ... GS */
