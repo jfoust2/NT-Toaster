@@ -619,6 +619,13 @@ static int find_script(const char *cell, char speed, char *out) {
     return 1;
 }
 
+/* Captured effects, and how many effects the grid has (cells without an effect file, the spare cells of page G, do not count). */
+static int effects_count(int *total) {
+    int have = 0, n = 0;
+    for (int k = 0; k < g_ncells; k++) if (g_cells[k].file[0]) { n++; have += g_cells[k].has_script; }
+    if (total) *total = n;
+    return have;
+}
 static void scan_scripts(void) {
     for (int k = 0; k < g_ncells; k++)
         g_cells[k].has_script = find_script(g_cells[k].cell, 'F', NULL) || find_script(g_cells[k].cell, 'M', NULL) || find_script(g_cells[k].cell, 'S', NULL) || find_script(g_cells[k].cell, 'D', NULL);
@@ -855,9 +862,9 @@ static void set_card(int gen) {
     scan_scripts();
     if (g_gen) { _snprintf(path, sizeof path, "%s\\_cut.fxs", g_scripts); g_cut = tc_fx_load_file(path); }
     request_cut();
-    int have = 0; for (int k = 0; k < g_ncells; k++) have += g_cells[k].has_script;
+    int total, have = effects_count(&total);
     if (!cells) status("%s: no grid file (%s) yet", g_gen ? "Toaster 4000 card" : "Original card", g_gen ? "grid31.dat" : "grid20.dat");
-    else status("%s: %d of %d effects captured%s", g_gen ? "Toaster 4000 card, Toaster 3.1 effects" : "Original card, Toaster 2.0 effects", have, g_ncells,
+    else status("%s: %d of %d effects captured%s", g_gen ? "Toaster 4000 card, Toaster 3.1 effects" : "Original card, Toaster 2.0 effects", have, total,
                 (g_gen && !g_cut) ? " (no bus-change recording: cuts use the 2.0 header burst)" : "");
 }
 
@@ -1099,8 +1106,8 @@ static void paint(HWND hwnd, HDC wdc) {
     /* the information strip under it: status, the transition bar, the card */
     { RECT t = { r_info.left + 4, r_info.top + 6, r_info.right - 4, r_info.top + 26 };
       label(dc, &t, g_status, RGB(240, 240, 230), g_font, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
-      int have = 0; for (int k = 0; k < g_ncells; k++) have += g_cells[k].has_script;
-      _snprintf(s, sizeof s, "%s   %d of %d effects", g_gen ? "Toaster 4000 card, Toaster 3.1 effects" : "Original card, Toaster 2.0 effects", have, g_ncells);
+      int total, have = effects_count(&total);
+      _snprintf(s, sizeof s, "%s   %d of %d effects", g_gen ? "Toaster 4000 card, Toaster 3.1 effects" : "Original card, Toaster 2.0 effects", have, total);
       RECT c = { r_info.left + 4, r_info.top + 28, r_info.right - 4, r_info.bottom }; label(dc, &c, s, RGB(190, 190, 184), g_small, DT_RIGHT | DT_SINGLELINE);
       if (g_fxpos >= 0 && g_run) { double pos = transition_pos(); int w = (r_info.right - r_info.left) / 2;
           RECT bar = { r_info.left + 4, r_info.top + 32, r_info.left + 4 + w, r_info.top + 40 }; fill(dc, &bar, RGB(48, 48, 48));
@@ -1370,8 +1377,8 @@ static const char *ABOUT_TEXT =
     "over TCP or a COM port, as plain lines or in the 1991 ToastMaster serial framing, plus files in and out. See REMOTE.md.\n\n"
     "Click to close.";
 static void about_text(char *text, size_t cap) {
-    int have = 0; for (int k = 0; k < g_ncells; k++) have += g_cells[k].has_script;
-    _snprintf(text, cap, "%s\n\nThis card: %s, %d of %d effects captured.  NDI: %s", ABOUT_TEXT, g_gen ? "Toaster 4000, Toaster 3.1 effects" : "original Toaster, Toaster 2.0 effects", have, g_ncells, ndi_status());
+    int total, have = effects_count(&total);
+    _snprintf(text, cap, "%s\n\nThis card: %s, %d of %d effects captured.  NDI: %s", ABOUT_TEXT, g_gen ? "Toaster 4000, Toaster 3.1 effects" : "original Toaster, Toaster 2.0 effects", have, total, ndi_status());
 }
 static LRESULT CALLBACK aboutproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     (void)lp;
