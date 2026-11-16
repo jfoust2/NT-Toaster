@@ -88,6 +88,7 @@ const tc_regs *tc_card_regs(const tc_card *c) { return &c->regs; }
 tc_stats tc_card_stats(const tc_card *c) { return c->stats; }
 void tc_card_debug_state(const tc_card *c, int *live, int *live_input, int *rec_bank_prev) { *live = c->live; *live_input = c->live_input; *rec_bank_prev = c->rec_bank_prev; }
 
+static void settle(tc_card *c, int bank);
 int tc_card_port_byte(tc_card *c, tc_header h, const uint8_t *lines, int card_pixel) {
     tc_line_info info; tc_header_kind(h, &info);
     if (info.kind != TC_LINE_READ || info.line < 0 || info.line >= TC_LINES || card_pixel < 0) return -1;
@@ -95,7 +96,7 @@ int tc_card_port_byte(tc_card *c, tc_header h, const uint8_t *lines, int card_pi
     uint8_t hi = 0, lo = 0;                           /* the quad's label: I line = high nibble, B line = low, bit 15 first */
     for (int j = 0; j < 4; j++) { uint8_t v = lines[quad * 4 + j]; hi |= (uint8_t)(((v >> 3) & 1) << (3 - j)); lo |= (uint8_t)(((v >> 2) & 1) << (3 - j)); }
     int p = ((hi << 4) | lo) * 4 + info.pixel;
-    const tc_framestore *fs = tc_card_banks(c);
+    settle(c, read_bank(c)); const tc_framestore *fs = c->fs;    /* a read: the decoded picture stays valid */
     uint8_t byte = p < TC_LINE_PIXELS ? fs->data[read_bank(c)][info.complemented ? 1 : 0][info.line][p] : 0;
     c->stats.port_bytes++;
     return byte;
@@ -120,7 +121,8 @@ static void settle(tc_card *c, int bank) {
     }
 }
 
-tc_framestore *tc_card_banks(tc_card *c) { settle(c, 0); settle(c, 1); return c->fs; }
+/* The caller may write into the banks (a framestore file load), so the decoded pictures are dropped too. */
+tc_framestore *tc_card_banks(tc_card *c) { settle(c, 0); settle(c, 1); invalidate(c, 0); invalidate(c, 1); return c->fs; }
 void tc_card_settle(tc_card *c) { settle(c, 0); settle(c, 1); }
 const tc_framestore *tc_card_banks_raw(const tc_card *c) { return c->fs; }
 
