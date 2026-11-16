@@ -31,7 +31,7 @@ not. View > Square pixels shows the 716x484 exactly (`--aspect tv|square`, ini k
 | AUTO on a holding effect | Frames, borders and loops come on and hold; AUTO again takes them off (the real Switcher needed a mouse button). |
 | Sound | Audio follows video: you hear the input on Program, cross-faded during a transition. |
 
-Keys: `1-4` Program, `5` `6` DV1 / DV2 on Program, `Q W E R` Preview, `T` `Y` DV1 / DV2 on Preview, `B` / `N` background on Program / Preview, `Z` FREEZE, `Enter` TAKE,
+Keys: `1-4` Program, `5` `6` DV1 / DV2 on Program, `Q W E R` Preview, `T` `Y` DV1 / DV2 on Preview, `B` / `N` background on Program / Preview, `Ctrl+Q W E R T Y U` Overlay, `X` key black / white, `[` `]` clip, `Z` FREEZE, `Enter` TAKE,
 `Space` AUTO, `S M F` speed, `PgUp/PgDn` page, `A` sound, `C` card, `O` Program window, `F9` record,
 `F10` stream, `F1` about, `Esc` quit.
 
@@ -91,6 +91,18 @@ original screens that NT-Toaster cannot do yet stays visible and inactive (2.0: 
 OVERLAY row, DV1/DV2, the framestore and name boxes, FREEZE; 3.1: SETUP, DV1-3, FREEZE, GRAPHICS,
 SUPERIMPOSE). Without a skin file the panel falls back to drawn buttons and the grid file's icons.
 
+## The Overlay bus: the luminance key
+
+On the 2.0 screen the OVERLAY row, the scissors and the clip box are live. A source selected on the Overlay row is
+keyed over Program by its own brightness, as the Toaster 2.0 manual describes it: key black (scissors dark) keeps the
+overlay's parts brighter than the clip and cuts the darker ones away, key white keeps the darker parts; the clip
+(0 to 257, 0 and 257 = off) is the threshold, dragged up and down on its number or stepped with `[` and `]`. Clicking the
+lit overlay source again takes the key off. The card's own keyer does the work (CDS LUMKEY, LK, LKA and the invert bit,
+set exactly as the 2.0 Switcher sets them, captured 2026-11-15); the one liberty is the fill: the Switcher routes an
+analog overlay through DV1 with the digitiser pointed at it, which the card model cannot show live, so NT-Toaster
+feeds the overlay source itself as the fill. A transition's own recorded headers take the key off while it runs; it
+comes back after. The 3.1 screen's SUPERIMPOSE section is still inactive.
+
 ## Page G: NT-Toaster's own page
 
 The 2.0 grid has a seventh page, G, that the Amiga never had: its first row holds the wipes made for the NewTek 40th
@@ -120,7 +132,7 @@ inputs were checked over UDP on this PC. Desktop and window capture and real cam
 
 ## Not there yet
 
-DV3, key and overlay controls, a virtual
+DV3, the 4000's SUPERIMPOSE keyer, a virtual
 camera of our own (use OBS Virtual Camera on the Program window meanwhile), the 4.x effects. Of the 3.1
 effects, Noisy Trails (F41) and Infinite Trail Black (F44) are not recorded: they work through the
 framestore, which the field scripts do not carry yet; the other 285 are there at all three speeds.

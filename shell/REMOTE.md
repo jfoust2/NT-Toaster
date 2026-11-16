@@ -117,7 +117,7 @@ running; the panel ignores clicks then too.
 |---|---|
 | `M001` `M002` `M003` `M004` `MDV1` `MDV2` `MBKG` | the source on Program (Main) |
 | `P001` .. `PBKG` | the source on Preview |
-| `O001` .. `OBKG` | the Overlay bus: accepted, NT-Toaster has none |
+| `O001` .. `OBKG` | the source on the Overlay bus: keyed over Program by its own brightness (2.0 screen; the key comes on in the last mode, white at first) |
 | `TAKE` | cut |
 | `AUTO` | run the selected effect at its speed; again on a holding effect takes it off |
 | `TBAR` *0-512* | move the T-bar: 0 = top (back to Program), 512 = bottom (completes the transition) |
@@ -129,14 +129,16 @@ running; the panel ignores clicks then too.
 | `CKGD` *A31* | 1 if the crouton exists and is captured, else 0 |
 | `RDGD` *A31,S* | the crouton's field count at speed S, M or F |
 | `WTGD` | refused: the counts live in the recordings |
-| `STAT` *what* | `MAIN` `PREV` `OVLY` (bit maps: input 1 = 1, 2 = 2, 3 = 4, 4 = 8, DV1 = 16, DV2 = 32, BKG = 64), `FREZ` (-1 frozen, 0 live), `TEXT` (the keypad's text), `TBAR` (0-512), `KEYM` (`OFF`), `CLIP`, `SPED` (-1 0 1), `FCNT` (fields), `KNUM` |
+| `STAT` *what* | `MAIN` `PREV` `OVLY` (bit maps: input 1 = 1, 2 = 2, 3 = 4, 4 = 8, DV1 = 16, DV2 = 32, BKG = 64), `FREZ` (-1 frozen, 0 live), `TEXT` (the keypad's text), `TBAR` (0-512), `KEYM` (`OFF` `BLACK` `WHITE`), `CLIP`, `SPED` (-1 0 1), `FCNT` (fields), `KNUM` |
 | `GOFX` `GOLD` `GOSA` | the keypad's function: effect, framestore load, framestore save (`GOCG`: no CG) |
 | `KEYP` `KEYN` `DOEN` | keypad + - and Enter |
 | `FMLD` *n* [*bank*] | load framestore *n* (0-999) from `framestores\` into DV1 (or DV2) |
 | `FMSV` *n* [*name*] [*bank*] | save DV1 (or DV2) as `framestores\NNN.FS.name` |
 | `FMDL` *n*, `FMRN` *n,name*, `FMXI` *n*, `FSCT`, `FSNM` | delete, rename, exists (1/0), count, folder name |
 | `NOPR`, `FRES`, `WAIT` *frames* | nothing; set the frame mark; wait until that many frames after the mark (`WAIT GPI` returns at once) |
-| `CLIP` *0-257*, `KOFF` | kept / accepted; `KEYM` `KBLK` `KWHT` fail: no luminance key yet |
+| `KBLK` `KWHT` `KOFF` | key black (keep the overlay's parts brighter than the clip), key white (keep the darker), off |
+| `KEYM` | cycle the key mode: off, black, white |
+| `CLIP` *0-257* | the clip level (0 and 257 = off) |
 | `MEMC` `MEMF` | free memory, in bytes |
 | `CKTP` `CKCG` `CKLW` | 0: no ToasterPaint, CG or LightWave here |
 | `PAGE` `BKLD` `LDCG` | fail: no CG |

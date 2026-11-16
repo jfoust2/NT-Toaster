@@ -34,6 +34,7 @@ typedef struct panel_state {
     int page, sel;                  /* grid page; selected cell index (page * 32 + k) or -1 */
     int ncells; const panel_cell_t *cells;
     int main_bus, prev_bus;         /* PANEL_BUS_* */
+    int ovl_bus, key_mode;          /* the Overlay bus (0 = none) and the luminance key: 0 off, 1 black, 2 white (2.0 screen) */
     char speed;                     /* 'S', 'M', 'F' */
     int running;                    /* an effect is running: AUTO lit, the handle lit on the 4000 */
     int dragging;                   /* the T-bar is being dragged */
@@ -42,7 +43,7 @@ typedef struct panel_state {
 } panel_state_t;
 
 /* what a point of the panel is */
-enum { PH_NONE, PH_CELL, PH_TAB, PH_BUSP, PH_BUSV, PH_TAKE, PH_AUTO, PH_SPD, PH_TBAR, PH_DEAD, PH_FREEZE, PH_FSLOAD, PH_FSSAVE };
+enum { PH_NONE, PH_CELL, PH_TAB, PH_BUSP, PH_BUSV, PH_TAKE, PH_AUTO, PH_SPD, PH_TBAR, PH_DEAD, PH_FREEZE, PH_FSLOAD, PH_FSSAVE, PH_BUSO, PH_KEY, PH_CLIP };
 typedef struct panel_hit { int kind, arg; int x, y, w, h; } panel_hit_t;
 /* PH_CELL: arg = k on the page (0..31).  PH_TAB: page.  PH_BUSP / PH_BUSV: the bus value.  PH_SPD: 0 S, 1 M, 2 F.
    PH_DEAD: an index for panel_dead(). */

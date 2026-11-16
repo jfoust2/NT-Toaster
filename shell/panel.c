@@ -32,7 +32,6 @@ static const dead_t g_dead20[] = {
     { 172, 233, 60, 38, "CHROMAFX", "starts ChromaFX, the colour-processing effects. Not part of NT-Toaster." },
     { 236, 233, 60, 38, "CG", "starts ToasterCG, the character generator. Not part of NT-Toaster." },
     { 300, 233, 60, 38, "3D", "starts LightWave 3D. Not part of NT-Toaster." },
-    { 44, 273, 332, 32, "OVERLAY", "the overlay (key) bus: which source is keyed over Program. Keying is not in NT-Toaster yet." },
     { 477, 256, 206, 100, "EFFECT NAME AND FRAMESTORE", "the selected effect's name and number, the framestore load and save buttons and the key direction. The name is in the tip of each crouton." },
     { 505, 315, 24, 20, "DIRECTION", "which way the T-bar takes the picture. NT-Toaster always goes Preview to Program." },
 };
@@ -46,18 +45,20 @@ typedef struct {
     int frz_x, frz_y, frz_w, frz_h;                                /* FREEZE */
     int load_x, load_y, load_w, load_h, save_x, save_y, save_w, save_h;   /* the framestore load and save controls (save_w 0: none on the panel) */
     int tbar_lit;                                                  /* light the handle while an effect runs */
+    int buso_y;                                                    /* the Overlay bus row (0: none on this screen) */
+    int key_x, key_y, key_w, key_h, clip_x, clip_y, clip_w, clip_h;   /* the luminance key's scissors and clip box */
     const dead_t *dead; int ndead;
     const char *title;
 } desc_t;
 static const desc_t g_panel31 = {
     61, 44, 80, 50, 78, 50,   237, 246, 32, 32, 20, 9,   60, 48, 48, 32, 298, 360, 0,
     156, 414, 63, 22,  240, 414, 62, 22,   302, 414, 32, 32, 22,
-    418, 292, 82, 24, 90,  450, 286, 120,   60, 414, 80, 22,  540, 340, 160, 22,  0, 0, 0, 0,  1,
+    418, 292, 82, 24, 90,  450, 286, 120,   60, 414, 80, 22,  540, 340, 160, 22,  0, 0, 0, 0,  1,  0,  0, 0, 0, 0, 0, 0, 0, 0,
     g_dead31, (int)(sizeof g_dead31 / sizeof g_dead31[0]), "VIDEO TOASTER 4000 3.1" };
 static const desc_t g_panel20 = {
     44, 29, 80, 50, 80, 50,   396, 233, 48, 46, 18, 6,   44, 48, 46, 32, 321, 369, 332,
     523, 358, 64, 30,  523, 393, 64, 30,   588, 393, 32, 30, 30,
-    411, 316, 82, 20, 92,  444, 308, 120,   588, 358, 96, 30,  583, 367, 34, 40,  647, 367, 38, 40,  0,
+    411, 316, 82, 20, 92,  444, 308, 120,   588, 358, 96, 30,  583, 367, 34, 40,  647, 367, 38, 40,  0,  273,  412, 280, 48, 20, 410, 262, 56, 16,
     g_dead20, (int)(sizeof g_dead20 / sizeof g_dead20[0]), "VIDEO TOASTER 2.0" };
 static const desc_t *desc(int gen) { return gen ? &g_panel31 : &g_panel20; }
 
@@ -243,9 +244,9 @@ void panel_compose(panel_t *p, const panel_state_t *st, uint32_t *out) {
         else { p_button(p, x, P->tab_y, P->tab_w, P->tab_h, k == lit_tab); char b[2] = { (char)('A' + k), 0 }; p_text_centred(p, x, P->tab_y + 4, P->tab_w, b); }
         if (k < pages) hit_add(p, x, P->tab_y, P->tab_w, P->tab_h, PH_TAB, k);
     }
-    /* the bus rows */
-    for (int row = 0; row < 2; row++) {
-        int y = row ? P->busv_y : P->busp_y, cur = row ? st->prev_bus : st->main_bus;
+    /* the bus rows (Program, Preview, and on the 2.0 screen the Overlay row of the luminance key) */
+    for (int row = 0; row < (P->buso_y ? 3 : 2); row++) {
+        int y = row == 0 ? P->busp_y : row == 1 ? P->busv_y : P->buso_y, cur = row == 0 ? st->main_bus : row == 1 ? st->prev_bus : st->ovl_bus;
         for (int k = 0; k < 7; k++) {
             int src = k < 4 ? k + 1 : k == 4 ? PANEL_BUS_DV1 : k == 5 ? PANEL_BUS_DV2 : PANEL_BUS_BKG, x = k < 6 ? P->bus_x + P->bus_dx * k : P->bkg_x, lit = cur == src;
             if (k == 6 && !P->bkg_x) break;
@@ -259,8 +260,17 @@ void panel_compose(panel_t *p, const panel_state_t *st, uint32_t *out) {
                 if (k < 4) { snprintf(nm, sizeof nm, "f_b_%d", k + 1); const piece_t *d = piece(p, nm); if (d) p_blit(p, d, x + (P->bus_w - d->w) / 2, y + (P->bus_h - d->h) / 2, BL_INK); }
                 else p_text_centred(p, x, y + (P->bus_h - 12) / 2, P->bus_w, "BKG");
             }
-            hit_add(p, x, y, P->bus_w, P->bus_h, row ? PH_BUSV : PH_BUSP, src);
+            hit_add(p, x, y, P->bus_w, P->bus_h, row == 0 ? PH_BUSP : row == 1 ? PH_BUSV : PH_BUSO, src);
         }
+    }
+    if (P->key_w) {                                   /* the luminance key: the scissors light when keying (white scissors = key white), the clip box is live */
+        if (st->key_mode) {
+            p_relight(p, P->key_x, P->key_y, P->key_w, P->key_h);
+            if (st->key_mode == 2) for (int j = P->key_y; j < P->key_y + P->key_h; j++) for (int i = P->key_x; i < P->key_x + P->key_w; i++)
+                { uint32_t *q = &out[j * PANEL_W + i]; if (((*q >> 16) & 255) + ((*q >> 8) & 255) + (*q & 255) < 150) *q = 0xFFFFFFFFu; }
+        }
+        hit_add(p, P->key_x, P->key_y, P->key_w, P->key_h, PH_KEY, 0);
+        hit_add(p, P->clip_x, P->clip_y, P->clip_w, P->clip_h, PH_CLIP, 0);
     }
     /* take, auto, speeds */
     { const piece_t *t = piece(p, "take"); if (t) p_blit(p, t, P->take_x, P->take_y, BL_OPAQUE); else { p_button(p, P->take_x, P->take_y, P->take_w, P->take_h, 0); p_text_centred(p, P->take_x, P->take_y + 5, P->take_w, "TAKE"); } hit_add(p, P->take_x, P->take_y, P->take_w, P->take_h, PH_TAKE, 0); }

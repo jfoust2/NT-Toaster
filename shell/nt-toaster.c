@@ -665,6 +665,9 @@ static int meta_int(const char *meta, const char *key, int def) {
 static tc_card *g_card;
 static tc_rgba *g_inpic[4]; static unsigned g_inserial[4];
 static int g_main = 1, g_prev = 2;           /* sources on the Program and Preview buses: 1..4 inputs, BUS_BKG */
+static int g_ovl = 0, g_keymode = 0, g_clip = 128;   /* the Overlay bus (0 = none) and the luminance key: mode 0 off, 1 black, 2 white; clip 0..257 (0 and 257 = off) */
+static int g_clipdrag = 0, g_clipdrag_y = 0, g_clipdrag_v = 0;   /* dragging the clip number up and down */
+static int key_active(void) { return g_gen == 0 && g_ovl > 0 && g_keymode > 0 && g_clip >= 1 && g_clip <= 256; }
 static int g_burst = 4;                      /* idle fields that still carry the bus header burst */
 static tc_fx *g_cut; static int g_cutpos = 0;/* 4000 card: the recorded bus-change fields, and where we are in them */
 static int g_page = 0, g_sel = -1;           /* grid page, selected cell index or -1 */
@@ -704,11 +707,18 @@ static int idle_field(int with_burst) {
     tc_rgba bg = g_gen ? tc_rgba_make(0x60, 0x60, 0x60) : tc_rgba_make(0x77, 0x77, 0x66);
     for (int p = 0; p < TC_LINE_PIXELS; p++) line[p] = bg;
     int am = g_main - 1, pv = g_prev - 1;
+    /* the luminance key, as the 2.0 Switcher sets it (captured 2026-11-15): CDS 3 = LUMKEY, LK = the overlay source
+       (the key is its own luminance), LKA = the clip (key black writes clip - 1), the EH4 invert bit set for key
+       black (keep what is brighter than the clip) and clear for key white (keep what is darker). The Switcher fills
+       an analog overlay through DV1 with IS = the source; here the fill is the source itself, which the card model
+       keys the same way and shows live. Key off: CDS 7 and B = A, the plain cut. */
+    int keyon = key_active(), lk = keyon ? g_ovl - 1 : 4, fill = keyon ? g_ovl - 1 : am;
+    int lka = keyon ? (g_keymode == 1 ? g_clip - 1 : g_clip) : 128; if (lka < 0) lka = 0; if (lka > 255) lka = 255;
     tc_header burst[6] = {
-        { 0x8F00, 0x7400, 0x0000, 0x0F00 }, { 0x9F00, 0xFF00, 0x1700, 0x0F00 },
-        { (uint16_t)(0xA000 | (am << 8)), 0xF000, (uint16_t)(0x2000 | (am << 8)), 0x0F00 },
-        { 0x4C00, (uint16_t)(0xF000 | (pv << 8)), 0x3800, 0x0F00 },
-        { 0xB000, 0xF800, 0x4800, 0x0F00 }, { 0x8F00, 0x7500, 0x5100, 0x0F00 } };
+        { 0x8F00, 0x7400, 0x0000, 0x0F00 }, { 0x9F00, 0xFF00, (uint16_t)(keyon ? 0x1300 : 0x1700), (uint16_t)(keyon && g_keymode == 2 ? 0x0E00 : 0x0F00) },
+        { (uint16_t)(0xA000 | (am << 8)), (uint16_t)(0xF000 | (keyon ? lk << 8 : 0)), (uint16_t)(0x2000 | (fill << 8)), 0x0F00 },
+        { (uint16_t)(0x4800 | (lk << 8)), (uint16_t)(0xF000 | (pv << 8)), 0x3800, 0x0F00 },
+        { (uint16_t)(0xB000 | ((lka & 15) << 8)), (uint16_t)(0xF000 | ((lka >> 4) << 8)), 0x4800, 0x0F00 }, { 0x8F00, 0x7500, 0x5100, 0x0F00 } };
     for (int vpos = 20; vpos < 305; vpos++) {
         int row = vpos - 21;
         tc_header h = { 0, 0, 0, 0 };
@@ -800,6 +810,25 @@ static void set_bus(int which, int source) {
     request_cut();
 }
 static void set_speed(char s) { if (busy()) return; g_speed = s; load_selected(); }
+/* The Overlay bus: a source selected here is keyed over Program by its own luminance (the 2.0 luminance key). The
+   first selection turns the key on in the last mode (white, as the Switcher starts); selecting the lit source again
+   takes it off. The scissors switch key black / key white; the clip (0-257, 0 and 257 = off) is the threshold. */
+static const char *bus_name(int b, char *buf) { if (b <= 4) _snprintf(buf, 16, "input %d", b); else strcpy(buf, b == BUS_DV1 ? "DV1" : b == BUS_DV2 ? "DV2" : "the background"); return buf; }
+static void key_status(void) {
+    char nb[16];
+    if (!g_ovl) { status("Overlay off: Program shows its own source."); return; }
+    if (!g_keymode) { status("Overlay: %s selected, key off (click the scissors or X for key black / white).", bus_name(g_ovl, nb)); return; }
+    if (g_clip < 1 || g_clip > 256) { status("Overlay: %s, key %s, clip %d = off.", bus_name(g_ovl, nb), g_keymode == 1 ? "black" : "white", g_clip); return; }
+    status("Overlay: %s keyed over Program, key %s (its parts %s than clip %d show), [ ] clip, X black/white.", bus_name(g_ovl, nb), g_keymode == 1 ? "black" : "white", g_keymode == 1 ? "brighter" : "darker", g_clip);
+}
+static void set_overlay(int source, int toggle) {
+    if (busy() || g_gen) return;
+    if (toggle && source == g_ovl) g_ovl = 0; else g_ovl = source;
+    if (g_ovl && !g_keymode) g_keymode = 2;
+    request_cut(); key_status();
+}
+static void set_keymode(int mode) { if (busy() || g_gen) return; g_keymode = mode; if (mode && !g_ovl) { key_status(); return; } request_cut(); key_status(); }
+static void set_clip(int clip) { if (clip < 0) clip = 0; if (clip > 257) clip = 257; if (clip == g_clip) return; g_clip = clip; if (g_ovl && !busy()) request_cut(); key_status(); }
 
 /* ---- the framestores: FREEZE grabs Program into DV1 and puts DV1 on Program; the banks load from and save
    to the Toaster's own framestore files (both forms, see tc_fsfile.h) */
@@ -1030,7 +1059,7 @@ static void compose_panel(void) {
     for (int k = 0; k < g_ncells; k++) { memcpy(g_pcells[k].cell, g_cells[k].cell, 5); g_pcells[k].has_script = g_cells[k].has_script; g_pcells[k].has_icon = g_cells[k].has_icon; g_pcells[k].icon = g_cells[k].icon; }
     panel_state_t st; memset(&st, 0, sizeof st);
     st.gen = g_gen; st.page = g_page; st.sel = g_sel; st.ncells = g_ncells; st.cells = g_pcells;
-    st.main_bus = g_main; st.prev_bus = g_prev; st.speed = g_speed;
+    st.main_bus = g_main; st.prev_bus = g_prev; st.speed = g_speed; st.ovl_bus = g_ovl; st.key_mode = g_ovl ? g_keymode : 0;
     st.running = g_fxpos >= 0 || g_tcur >= 0; st.dragging = g_dragging; st.frozen = g_frozen && g_main == BUS_DV1; st.tbar = transition_pos();
     GdiFlush();
     panel_compose(g_panel, &st, g_pbits);
@@ -1052,6 +1081,8 @@ static void overlay_keypad(void) {
         SetTextColor(dc, RGB(240, 240, 240)); rn.left += 4; rn.right -= 2;
         DrawTextA(dc, text, -1, &rn, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
         DrawTextA(dc, num, -1, &rk, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        { RECT rc = { 410, 262, 466, 278 }; char cl[8]; _snprintf(cl, sizeof cl, "%03d", g_clip); fill(dc, &rc, RGB(0, 0, 0)); SetTextColor(dc, RGB(240, 240, 240));   /* the clip level */
+          DrawTextA(dc, cl, -1, &rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX); }
     } else {
         RECT r = { 542, 320, 698, 336 }; const char *nm = g_fsname[0];
         if (!nm[0]) { SelectObject(dc, old); return; }                     /* nothing loaded: the skin's own text stays */
@@ -1255,6 +1286,9 @@ static void tip_for(int x, int y, char *s, int cap) {
     case PH_BUSV: if (h->arg == BUS_BKG) strncpy(s, "BKG: the background matte on Preview (key N)", cap - 1);
                  else if (h->arg >= BUS_DV1) _snprintf(s, cap, "DV%d, framestore bank %d, on Preview (key %c)%s%s.  Right-click: load a framestore file into it, or save it as one.", h->arg - 4, h->arg - 4, "TY"[h->arg - BUS_DV1], g_fsname[h->arg - BUS_DV1][0] ? ". It holds " : "", g_fsname[h->arg - BUS_DV1]);
                  else _snprintf(s, cap, "Input %d on Preview (key %c).  N: the background matte.", h->arg, "QWER"[h->arg - 1]); break;
+    case PH_BUSO: { char nb[16]; _snprintf(s, cap, "%s on the Overlay bus (Ctrl+%c): keyed over Program by its own brightness, the luminance key. Click the lit one again to take it off.", bus_name(h->arg, nb), "QWERTYU"[h->arg - 1]); s[0] = (char)toupper((unsigned char)s[0]); break; }
+    case PH_KEY: strncpy(s, g_keymode == 1 ? "Key black (X): the overlay's parts brighter than the clip show over Program, the darker are cut away. Click: key white." : "Key white (X): the overlay's parts darker than the clip show over Program, the brighter are cut away. Click: key black.", cap - 1); break;
+    case PH_CLIP: _snprintf(s, cap, "Clip level %d: the brightness where the key cuts (0 and 257: key off). Drag up or down, or [ and ] (Shift: by one).", g_clip); break;
     case PH_FREEZE: strncpy(s, g_frozen && g_main == BUS_DV1 ? "FREEZE is on: Program shows the frozen picture in DV1. Click to put the old source back." : "FREEZE: grab the Program picture into DV1 and show it (key Z).", cap - 1); break;
     case PH_FSLOAD: strncpy(s, "Load a Toaster framestore file (1.0 or 2.0 / 4000 form) into DV1. Right-click DV2 to load into DV2.", cap - 1); break;
     case PH_FSSAVE: strncpy(s, "Save DV1 as a Toaster framestore file, in the 2.0 / 4000 or the 1.0 form.", cap - 1); break;
@@ -1418,6 +1452,7 @@ static const char *ABOUT_TEXT =
     "NT-Toaster, libtoastercard and the capture tools: John Foust with Claude, 2026.\n\n"
     "Keys\n"
     "1-4  Program bus        Q W E R  Preview bus        B / N  background on Program / Preview\n"
+    "Ctrl + Q W E R T Y U  Overlay bus (the luminance key, 2.0)        X  key black / white        [ ]  clip level\n"
     "Enter  TAKE        Space  AUTO (again: take a holding effect off)        S M F  speed\n"
     "PgUp / PgDn  grid page        A  sound        C  card        O  Program window (F11 there: full screen)\n"
     "F9  record        F10  stream        F1  this window        Esc  quit\n\n"
@@ -1665,6 +1700,9 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case PH_TAB: g_page = (GetKeyState(VK_CONTROL) < 0 && h->arg == tabs() - 1 && hidden_pages()) ? tabs() : h->arg; break;   /* Ctrl-click on the last tab: the hidden page */
         case PH_BUSP: set_bus(0, h->arg); break;
         case PH_BUSV: set_bus(1, h->arg); break;
+        case PH_BUSO: set_overlay(h->arg, 1); break;
+        case PH_KEY: set_keymode(g_keymode == 1 ? 2 : 1); break;
+        case PH_CLIP: g_clipdrag = 1; g_clipdrag_y = y; g_clipdrag_v = g_clip; SetCapture(hwnd); break;
         case PH_TAKE: do_take(); break;
         case PH_AUTO: do_auto(); break;
         case PH_SPD: set_speed("SMF"[h->arg]); break;
@@ -1687,18 +1725,25 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     case WM_MOUSEMOVE:
-        if (g_dragging) { tbar_from_mouse(GET_Y_LPARAM(lp)); g_tip_on = 0; }
+        if (g_clipdrag) { set_clip(g_clipdrag_v + (g_clipdrag_y - GET_Y_LPARAM(lp)) / 2); g_tip_on = 0; }   /* drag the clip number up and down, as on the Switcher */
+        else if (g_dragging) { tbar_from_mouse(GET_Y_LPARAM(lp)); g_tip_on = 0; }
         else if (g_tips) { track_tip(hwnd, GET_X_LPARAM(lp), GET_Y_LPARAM(lp)); g_tip_on = 1; }
         return 0;
-    case WM_LBUTTONUP: if (g_dragging) { g_dragging = 0; ReleaseCapture(); } return 0;
+    case WM_LBUTTONUP: if (g_dragging) { g_dragging = 0; ReleaseCapture(); } if (g_clipdrag) { g_clipdrag = 0; ReleaseCapture(); } return 0;
     case WM_KEYDOWN:
         switch (wp) {
         case '1': case '2': case '3': case '4': set_bus(0, (int)wp - '0'); break;
-        case 'Q': set_bus(1, 1); break; case 'W': set_bus(1, 2); break; case 'E': set_bus(1, 3); break; case 'R': set_bus(1, 4); break;
+        case 'Q': case 'W': case 'E': case 'R': if (GetKeyState(VK_CONTROL) < 0) set_overlay((int)(strchr("QWER", (int)wp) - "QWER") + 1, 1); else set_bus(1, (int)(strchr("QWER", (int)wp) - "QWER") + 1); break;
         case 'B': set_bus(0, BUS_BKG); break; case 'N': set_bus(1, BUS_BKG); break;
-        case '5': set_bus(0, BUS_DV1); break; case '6': set_bus(0, BUS_DV2); break; case 'T': set_bus(1, BUS_DV1); break; case 'Y': set_bus(1, BUS_DV2); break;
+        case '5': set_bus(0, BUS_DV1); break; case '6': set_bus(0, BUS_DV2); break;
+        case 'T': if (GetKeyState(VK_CONTROL) < 0) set_overlay(BUS_DV1, 1); else set_bus(1, BUS_DV1); break;
+        case 'Y': if (GetKeyState(VK_CONTROL) < 0) set_overlay(BUS_DV2, 1); else set_bus(1, BUS_DV2); break;
+        case 'U': if (GetKeyState(VK_CONTROL) < 0) set_overlay(BUS_BKG, 1); break;
         case 'Z': do_freeze(); break;
         case VK_RETURN: do_take(); break; case VK_SPACE: do_auto(); break;
+        case 'X': set_keymode(g_keymode == 1 ? 2 : 1); break;                          /* the scissors: key black / key white */
+        case VK_OEM_4: set_clip(g_clip - (GetKeyState(VK_SHIFT) < 0 ? 1 : 8)); break;   /* [ ] : the clip level */
+        case VK_OEM_6: set_clip(g_clip + (GetKeyState(VK_SHIFT) < 0 ? 1 : 8)); break;
         case 'S': set_speed('S'); break; case 'M': set_speed('M'); break; case 'F': set_speed('F'); break;
         case 'A': g_sound = !g_sound; break;
         case 'C': set_card(!g_gen); break;
@@ -1754,7 +1799,6 @@ static char g_dataroot[MAX_PATH] = "";
 static int g_remote_port = 0; static char g_remote_bind[64] = "", g_remote_com[64] = "";
 static int g_kmode = 0, g_knum = 1;           /* the Switcher's keypad: 0 effect, 1 framestore load, 2 framestore save; its number */
 static unsigned g_frame_base = 0;             /* FRES sets it, WAIT counts from it (in frames) */
-static int g_clip = 0;                        /* CLIP: kept, no key yet */
 
 static int run_hidden(char *cmd, DWORD ms) {
     STARTUPINFOA si; PROCESS_INFORMATION pi; memset(&si, 0, sizeof si); si.cb = sizeof si;
@@ -1882,7 +1926,7 @@ static void keypad_text(char *out, size_t cap) {
 }
 static void status_text(char *o, size_t cap) {
     size_t n = 0;
-    n += (size_t)_snprintf(o + n, cap - n, "card %s\nprogram %d\npreview %d\nfrozen %d\ntbar %d\nspeed %c\npage %c\n", g_gen ? "4000" : "2000", g_main, g_prev, g_frozen, (int)(g_tbar * 512 + 0.5), g_speed, 'A' + g_page);
+    n += (size_t)_snprintf(o + n, cap - n, "card %s\nprogram %d\npreview %d\noverlay %d\nkey %s\nclip %d\nfrozen %d\ntbar %d\nspeed %c\npage %c\n", g_gen ? "4000" : "2000", g_main, g_prev, g_ovl, g_keymode == 1 ? "black" : g_keymode == 2 ? "white" : "off", g_clip, g_frozen, (int)(g_tbar * 512 + 0.5), g_speed, 'A' + g_page);
     n += (size_t)_snprintf(o + n, cap - n, "effect %s %s\nfields %d\nbusy %d\n", g_sel >= 0 ? g_cells[g_sel].cell : "-", g_sel >= 0 ? g_cells[g_sel].label : "", g_fx ? tc_fx_fields(g_fx) - tc_fx_select_fields(g_fx) : 0, busy());
     for (int k = 0; k < 4; k++) n += (size_t)_snprintf(o + n, cap - n, "in%d %s%s%s\n", k + 1, g_in[k].src, g_in[k].note[0] ? "  " : "", g_in[k].note);
     n += (size_t)_snprintf(o + n, cap - n, "dv1 %s\ndv2 %s\n", g_fsname[0], g_fsname[1]);
@@ -1930,8 +1974,8 @@ void shell_remote(remote_req *r) {
     /* ---- buses: M001.. P001.. O001.. (overlay accepted, there is none) */
     if (strlen(v) == 4 && strchr("MPO", v[0]) && bus_of(v + 1)) {
         int b = bus_of(v + 1);
-        if (v[0] == 'O') { rok(r, "no overlay bus in NT-Toaster"); return; }
         if (busy()) { rfail(r, "busy: a transition is running"); return; }
+        if (v[0] == 'O') { if (g_gen) { rfail(r, "the luminance key is on the 2.0 screen only (CARD 2000)"); return; } set_overlay(b, 0); rok(r, ""); return; }
         set_bus(v[0] == 'M' ? 0 : 1, b); rok(r, ""); return;
     }
     if (!strcmp(v, "TAKE")) { if (busy()) rfail(r, "busy"); else { do_take(); rok(r, ""); } return; }
@@ -1955,9 +1999,9 @@ void shell_remote(remote_req *r) {
         long target = (long)g_frame_base + atol(a1), now = (long)(g_fields / 2), left = target - now;
         rok(r, "%ld", left > 0 ? left * 1001 / 30 : 0); return;
     }
-    if (!strcmp(v, "CLIP")) { if (r->argc < 2 || atoi(a1) < 0 || atoi(a1) > 257) rfail(r, "CLIP level 0-257"); else { g_clip = atoi(a1); rok(r, "(no luminance key in NT-Toaster yet: kept)"); } return; }
-    if (!strcmp(v, "KEYM") || !strcmp(v, "KBLK") || !strcmp(v, "KWHT")) { rfail(r, "no luminance key in NT-Toaster yet"); return; }
-    if (!strcmp(v, "KOFF")) { rok(r, ""); return; }
+    if (!strcmp(v, "CLIP")) { if (r->argc < 2 || atoi(a1) < 0 || atoi(a1) > 257) rfail(r, "CLIP level 0-257"); else { set_clip(atoi(a1)); rok(r, "%d", g_clip); } return; }
+    if (!strcmp(v, "KEYM")) { if (busy()) rfail(r, "busy"); else { set_keymode(g_keymode == 0 ? 1 : g_keymode == 1 ? 2 : 0); rok(r, "%s", g_keymode == 1 ? "BLACK" : g_keymode == 2 ? "WHITE" : "OFF"); } return; }   /* OFF -> BLACK -> WHITE -> OFF */
+    if (!strcmp(v, "KBLK") || !strcmp(v, "KWHT") || !strcmp(v, "KOFF")) { if (busy()) rfail(r, "busy"); else { set_keymode(v[1] == 'B' ? 1 : v[1] == 'W' ? 2 : 0); rok(r, ""); } return; }
 
     /* ---- grids and croutons */
     if (!strcmp(v, "CHGR")) {
@@ -2042,11 +2086,11 @@ void shell_remote(remote_req *r) {
         if (!A1[0]) { rfail(r, "STAT what?"); return; }
         if (!strcmp(A1, "MAIN")) rok(r, "%d", bus_bits(g_main));
         else if (!strcmp(A1, "PREV")) rok(r, "%d", bus_bits(g_prev));
-        else if (!strcmp(A1, "OVLY")) rok(r, "0");
+        else if (!strcmp(A1, "OVLY")) rok(r, "%d", g_ovl ? bus_bits(g_ovl) : 0);
         else if (!strcmp(A1, "FREZ")) rok(r, "%d", g_frozen ? -1 : 0);
         else if (!strcmp(A1, "TEXT")) { char t[160]; keypad_text(t, sizeof t); rok(r, "%s", t); }
         else if (!strcmp(A1, "TBAR")) rok(r, "%d", (int)(g_tbar * 512 + 0.5));
-        else if (!strcmp(A1, "KEYM")) rok(r, "OFF");
+        else if (!strcmp(A1, "KEYM")) rok(r, "%s", g_keymode == 1 ? "BLACK" : g_keymode == 2 ? "WHITE" : "OFF");
         else if (!strcmp(A1, "CLIP")) rok(r, "%d", g_clip);
         else if (!strcmp(A1, "SPED")) rok(r, "%d", g_speed == 'S' ? -1 : g_speed == 'F' ? 1 : 0);
         else if (!strcmp(A1, "FCNT")) rok(r, "%d", g_fx ? tc_fx_fields(g_fx) - tc_fx_select_fields(g_fx) : 0);
