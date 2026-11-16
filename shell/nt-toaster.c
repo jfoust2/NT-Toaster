@@ -1366,6 +1366,10 @@ static const char *ABOUT_TEXT =
     "Remote control (--remote PORT, or remote_port= in the ini): the Switcher's ARexx commands (GRID A31, AUTO, TAKE, TBAR, FMLD...) "
     "over TCP or a COM port, as plain lines or in the 1991 ToastMaster serial framing, plus files in and out. See REMOTE.md.\n\n"
     "Click to close.";
+static void about_text(char *text, size_t cap) {
+    int have = 0; for (int k = 0; k < g_ncells; k++) have += g_cells[k].has_script;
+    _snprintf(text, cap, "%s\n\nThis card: %s, %d of %d effects captured.  NDI: %s", ABOUT_TEXT, g_gen ? "Toaster 4000, Toaster 3.1 effects" : "original Toaster, Toaster 2.0 effects", have, g_ncells, ndi_status());
+}
 static LRESULT CALLBACK aboutproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     (void)lp;
     switch (msg) {
@@ -1376,8 +1380,7 @@ static LRESULT CALLBACK aboutproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         RECT box = { 10, 10, cr.right - 10, cr.bottom - 10 }; fill(dc, &box, RGB(144, 146, 144));
         RECT hi = { 10, 10, cr.right - 10, 12 }; fill(dc, &hi, RGB(210, 210, 208)); RECT hv = { 10, 10, 12, cr.bottom - 10 }; fill(dc, &hv, RGB(210, 210, 208));
         RECT lo = { 10, cr.bottom - 12, cr.right - 10, cr.bottom - 10 }; fill(dc, &lo, RGB(48, 48, 48)); RECT lv = { cr.right - 12, 10, cr.right - 10, cr.bottom - 10 }; fill(dc, &lv, RGB(48, 48, 48));
-        char text[3000]; int have = 0; for (int k = 0; k < g_ncells; k++) have += g_cells[k].has_script;
-        _snprintf(text, sizeof text, "%s\n\nThis card: %s, %d of %d effects captured.  NDI: %s", ABOUT_TEXT, g_gen ? "Toaster 4000, Toaster 3.1 effects" : "original Toaster, Toaster 2.0 effects", have, g_ncells, ndi_status());
+        char text[3000]; about_text(text, sizeof text);
         RECT t = { 28, 24, cr.right - 28, cr.bottom - 24 }; label(dc, &t, text, RGB(10, 10, 10), g_font, DT_LEFT | DT_WORDBREAK);
         EndPaint(hwnd, &ps); return 0;
     }
@@ -1391,6 +1394,15 @@ static void show_about(HWND owner) {
         WNDCLASSA wc; memset(&wc, 0, sizeof wc); wc.lpfnWndProc = aboutproc; wc.lpszClassName = "NTAbout"; wc.hCursor = LoadCursor(NULL, IDC_ARROW); RegisterClassA(&wc);
         RECT or; GetWindowRect(owner, &or);
         g_about = CreateWindowExA(WS_EX_TOOLWINDOW, "NTAbout", "About NT-Toaster", WS_POPUP | WS_CAPTION | WS_SYSMENU, or.left + 420, or.top + 120, 900, 620, owner, NULL, NULL, NULL);
+    }
+    {   /* the window is as tall as its text (the text changes with the card and the NDI runtime) */
+        char text[3000]; about_text(text, sizeof text);
+        HDC dc = GetDC(owner); HGDIOBJ old = SelectObject(dc, g_font);
+        RECT t = { 0, 0, 900 - 56, 0 }; DrawTextA(dc, text, -1, &t, DT_LEFT | DT_WORDBREAK | DT_CALCRECT);
+        SelectObject(dc, old); ReleaseDC(owner, dc);
+        RECT w = { 0, 0, 900, t.bottom + 48 }; AdjustWindowRectEx(&w, WS_POPUP | WS_CAPTION | WS_SYSMENU, FALSE, WS_EX_TOOLWINDOW);
+        int sh = GetSystemMetrics(SM_CYSCREEN), h = w.bottom - w.top; if (h > sh - 40) h = sh - 40;
+        SetWindowPos(g_about, NULL, 0, 0, w.right - w.left, h, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
     InvalidateRect(g_about, NULL, FALSE);
     ShowWindow(g_about, IsWindowVisible(g_about) ? SW_HIDE : SW_SHOW);
