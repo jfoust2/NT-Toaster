@@ -151,6 +151,7 @@ typedef struct {
     volatile LONG stop;
     volatile LONG generation;       /* bumps when the source changes */
     char note[80];                  /* what the thread says about the source */
+    char playing[MAX_PATH]; int seq, seqn;   /* the file being played (a folder: its k-th of n), under `lock` */
     /* sound */
     CRITICAL_SECTION alock;
     unsigned char *ring; size_t rpos, rfill;
@@ -317,12 +318,14 @@ static DWORD WINAPI input_thread(LPVOID arg) {
             qsort(names, (size_t)count, MAX_PATH, cmp_names);
             for (int k = 0; k < count && !in->stop && in->generation == gen; k++) {
                 char one[MAX_PATH]; strcpy(one, names[k]);
+                EnterCriticalSection(&in->lock); strcpy(in->playing, one); in->seq = k + 1; in->seqn = count; LeaveCriticalSection(&in->lock);
                 play_source(in, one, SRC_FILE, count == 1 && !is_image(one), gen);
                 if (is_image(one) && count > 1) for (int t = 0; t < 50 && !in->stop && in->generation == gen; t++) Sleep(100);   /* a still shows 5 s */
             }
             if (count == 1 && is_image(names[0])) while (!in->stop && in->generation == gen) Sleep(100);
             free(names);
         } else if (kind == SRC_FILE) {
+            EnterCriticalSection(&in->lock); strcpy(in->playing, src); in->seq = in->seqn = 0; LeaveCriticalSection(&in->lock);
             play_source(in, src, SRC_FILE, 1, gen);
             if (is_image(src)) while (!in->stop && in->generation == gen) Sleep(100);
         } else if (kind == SRC_NDI) {
@@ -339,6 +342,7 @@ static DWORD WINAPI input_thread(LPVOID arg) {
 static void set_input_source(int n, const char *src) {
     input_t *in = &g_in[n];
     strncpy(in->src, src, sizeof in->src - 1); in->note[0] = 0;
+    EnterCriticalSection(&in->lock); in->playing[0] = 0; in->seq = in->seqn = 0; LeaveCriticalSection(&in->lock);
     InterlockedIncrement(&in->generation);
     EnterCriticalSection(&in->alock); in->rfill = 0; LeaveCriticalSection(&in->alock);
     if (in->process) TerminateProcess(in->process, 0);
@@ -366,6 +370,22 @@ static int list_dshow(char names[][128], int max, int want_audio) {
         *q2 = 0; strncpy(names[n], q1 + 1, 127); names[n][127] = 0; n++;
     }
     return n;
+}
+
+/* The cameras, capture devices and NDI sources, listed by a background thread (two ffmpeg runs and a 1.5 s NDI
+   search): the source menu shows the last lists at once and asks for fresh ones for the next time. */
+static CRITICAL_SECTION g_devlock; static char g_vdev[16][128], g_adev[16][128], g_ndis[16][128]; static int g_nv, g_na, g_nn; static DWORD g_devtime; static volatile LONG g_devbusy;
+static DWORD WINAPI devscan_thread(LPVOID arg) {
+    (void)arg; static char v[16][128], a[16][128], nd[16][128];
+    int nv = list_dshow(v, 16, 0), na = list_dshow(a, 16, 1), nn = ndi_available() ? ndi_find_sources(nd, 16, 1500) : 0;
+    EnterCriticalSection(&g_devlock);
+    memcpy(g_vdev, v, sizeof v); memcpy(g_adev, a, sizeof a); memcpy(g_ndis, nd, sizeof nd); g_nv = nv; g_na = na; g_nn = nn; g_devtime = GetTickCount() | 1;
+    LeaveCriticalSection(&g_devlock);
+    g_devbusy = 0;
+    return 0;
+}
+static void request_devscan(void) {
+    if (InterlockedCompareExchange(&g_devbusy, 1, 0) == 0) { HANDLE t = CreateThread(NULL, 0, devscan_thread, NULL, 0, NULL); if (t) CloseHandle(t); else g_devbusy = 0; }
 }
 
 /* ------------------------------------------------------------------ sinks: Program to ffmpeg (record, stream) */
@@ -1076,12 +1096,42 @@ static const char *source_label(const input_t *in, char *buf, int cap) {
     case SRC_DESKTOP: return !_strnicmp(s, "window:", 7) ? s : "desktop";
     case SRC_NDI: _snprintf(buf, cap, "NDI: %s", s + 4); return buf;
     case SRC_URL: return s;
-    default: { const char *nm = strrchr(s, '\\'); return nm ? nm + 1 : s; }
+    default: {                                            /* a file, or a folder of files: the one playing now */
+        char play[MAX_PATH]; int seq, seqn;
+        EnterCriticalSection(&((input_t *)in)->lock); strcpy(play, in->playing); seq = in->seq; seqn = in->seqn; LeaveCriticalSection(&((input_t *)in)->lock);
+        const char *p = play[0] ? play : s, *nm = strrchr(p, '\\'); nm = nm ? nm + 1 : p;
+        if (seqn > 1) _snprintf(buf, cap, "%d/%d  %s", seq, seqn, nm); else _snprintf(buf, cap, "%s", nm);   /* the count first: a long name is cut at the right */
+        return buf;
+    }
     }
 }
 
+/* The float-over text of an input tile: what is plugged in, what is playing, how it is doing. */
+static void input_tip(int i, char *s, int cap) {
+    const input_t *in = &g_in[i]; char play[MAX_PATH]; int seq, seqn, n = 0;
+    EnterCriticalSection(&((input_t *)in)->lock); strcpy(play, in->playing); seq = in->seq; seqn = in->seqn; LeaveCriticalSection(&((input_t *)in)->lock);
+    const char *pn = strrchr(play, '\\'); pn = pn ? pn + 1 : play;
+    switch (source_kind(in->src)) {
+    case SRC_NONE: n += _snprintf(s + n, cap - n, "Input %d: nothing plugged in.\n", i + 1); break;
+    case SRC_FOLDER:
+        n += _snprintf(s + n, cap - n, "Input %d: the files in %s, in name order, round and round.\n", i + 1, in->src);
+        if (play[0]) n += _snprintf(s + n, cap - n, "Now playing: %s (%d of %d)%s\n", pn, seq, seqn, is_image(play) ? ", a still, 5 s" : "");
+        break;
+    case SRC_FILE:
+        n += _snprintf(s + n, cap - n, "Input %d: %s%s\n", i + 1, in->src, GetFileAttributesA(in->src) == INVALID_FILE_ATTRIBUTES ? "  (not found: waiting for it)" : is_image(in->src) ? "  (a still picture)" : "  (plays in a loop)");
+        break;
+    case SRC_DSHOW: n += _snprintf(s + n, cap - n, "Input %d: camera or capture device \"%s\"%s%s%s\n", i + 1, in->src + 6, in->adev[0] ? ", sound from \"" : ", no sound device chosen", in->adev[0] ? in->adev : "", in->adev[0] ? "\"" : ""); break;
+    case SRC_DESKTOP: n += _snprintf(s + n, cap - n, "Input %d: %s%s, live.\n", i + 1, !_strnicmp(in->src, "window:", 7) ? "the window titled " : "the desktop", !_strnicmp(in->src, "window:", 7) ? in->src + 7 : ""); break;
+    case SRC_NDI: n += _snprintf(s + n, cap - n, "Input %d: NDI source \"%s\".\n", i + 1, in->src + 4); break;
+    default: n += _snprintf(s + n, cap - n, "Input %d: network stream %s\n", i + 1, in->src); break;
+    }
+    if (in->note[0]) n += _snprintf(s + n, cap - n, "Status: %s.  ", in->note);
+    if (in->src[0]) n += _snprintf(s + n, cap - n, "%u frames decoded%s.\n", in->serial, g_main == i + 1 ? "; on Program" : g_prev == i + 1 ? "; on Preview" : "");
+    _snprintf(s + n, cap - n, "Click: on Preview.  Right-click: choose a source (file, folder, camera, stream, desktop, NDI) or rescan the devices.  Drop a file or a folder here to plug it in.");
+}
+
 /* the float-over tip: what is under the pointer, after a short rest */
-static char g_tip[320]; static POINT g_tip_pt; static DWORD g_tip_t; static int g_tip_on;
+static char g_tip[700]; static POINT g_tip_pt; static DWORD g_tip_t; static int g_tip_on;
 
 
 static void paint(HWND hwnd, HDC wdc) {
@@ -1093,7 +1143,7 @@ static void paint(HWND hwnd, HDC wdc) {
         monitor_frame(dc, &r_in[i], (g_main == i + 1) ? RGB(242, 224, 112) : (g_prev == i + 1) ? RGB(120, 220, 120) : RGB(98, 96, 96));
         if (g_in[i].src[0]) blit_pic(dc, &r_in[i], g_show_in[i]); else fill(dc, &r_in[i], RGB(20, 20, 20));
         RECT t = { r_in[i].left + 5, r_in[i].top + 3, r_in[i].right - 4, r_in[i].top + 21 };
-        _snprintf(s, sizeof s, "%d  %.34s%s%s", i + 1, source_label(&g_in[i], lb, sizeof lb), g_in[i].note[0] ? "  " : "", g_in[i].note);
+        _snprintf(s, sizeof s, "%d  %s%s%s", i + 1, source_label(&g_in[i], lb, sizeof lb), g_in[i].note[0] ? "  " : "", g_in[i].note);
         label(dc, &t, s, RGB(255, 255, 160), g_small, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
     }
     /* the panel: at the TV aspect through the row resampler, then enlarged by a whole number without filtering */
@@ -1178,8 +1228,8 @@ static void tbar_from_mouse(int wy) { g_tbar = panel_tbar_from_y(g_gen, (wy - g_
 
 /* what the tip says for the thing under the pointer; empty for nothing */
 static void tip_for(int x, int y, char *s, int cap) {
-    s[0] = 0; char lb[300];
-    for (int i = 0; i < 4; i++) if (hit(&r_in[i], x, y)) { _snprintf(s, cap, "Input %d: %s\nClick: on Preview.  Right-click: choose a source.  Or drop a file here.", i + 1, source_label(&g_in[i], lb, sizeof lb)); return; }
+    s[0] = 0;
+    for (int i = 0; i < 4; i++) if (hit(&r_in[i], x, y)) { input_tip(i, s, cap); return; }
     if (hit(&r_prog, x, y) || hit(&r_ostat, x, y)) { strncpy(s, "Program, the card's output. Right-click: its own window (O), record (F9), stream (F10), NDI, sound (A).", cap - 1); s[cap - 1] = 0; return; }
     if (hit(&r_prevw, x, y)) { strncpy(s, "Preview, the card's other output. Right-click: its own window (Shift+O).", cap - 1); s[cap - 1] = 0; return; }
     const panel_hit_t *h = shell_hit(x, y);
@@ -1491,18 +1541,31 @@ static void output_menu(HWND hwnd, int preview, int x, int y) {
     DestroyMenu(m);
 }
 
+/* Where the file dialog of input n starts: its folder source, the folder of its file, or its media\Input n folder. */
+static const char *input_home(int n, char *out) {
+    const input_t *in = &g_in[n]; int kind = source_kind(in->src);
+    if (kind == SRC_FOLDER) { strcpy(out, in->src); return out; }
+    if (kind == SRC_FILE && strrchr(in->src, '\\')) { strcpy(out, in->src); *strrchr(out, '\\') = 0; if (GetFileAttributesA(out) != INVALID_FILE_ATTRIBUTES) return out; }
+    _snprintf(out, MAX_PATH, "%s\\media\\Input %d", g_exedir, n + 1);
+    if (GetFileAttributesA(out) != INVALID_FILE_ATTRIBUTES) return out;
+    _snprintf(out, MAX_PATH, "%s\\..\\..\\..\\demo\\media\\Input %d", g_exedir, n + 1);
+    return GetFileAttributesA(out) != INVALID_FILE_ATTRIBUTES ? out : NULL;
+}
+
 /* ---- the input source menu (right-click on a tile) */
 static void source_menu(HWND hwnd, int n, int x, int y) {
-    static char vdev[16][128], adev[16][128], ndis[16][128];
-    int nv = list_dshow(vdev, 16, 0), na = list_dshow(adev, 16, 1);
-    int nn = ndi_available() ? ndi_find_sources(ndis, 16, 1500) : 0;
+    static char vdev[16][128], adev[16][128], ndis[16][128]; int nv, na, nn; DWORD age;
+    EnterCriticalSection(&g_devlock);
+    memcpy(vdev, g_vdev, sizeof vdev); memcpy(adev, g_adev, sizeof adev); memcpy(ndis, g_ndis, sizeof ndis); nv = g_nv; na = g_na; nn = g_nn; age = g_devtime ? (GetTickCount() - g_devtime) / 1000 : 0;
+    LeaveCriticalSection(&g_devlock);
+    request_devscan();                                    /* fresh lists for the next time; this menu opens at once */
     HMENU m = CreatePopupMenu(), cam = CreatePopupMenu(), snd = CreatePopupMenu(), ndi = CreatePopupMenu();
     AppendMenuA(m, MF_STRING, 1, "Open a video or picture file...");
     AppendMenuA(m, MF_STRING, 2, "Network stream (URL)...");
     AppendMenuA(m, MF_STRING, 3, "Desktop (screen capture)");
     AppendMenuA(m, MF_STRING, 4, "A window (by title)...");
     for (int k = 0; k < nv; k++) AppendMenuA(cam, MF_STRING, 100 + k, vdev[k]);
-    if (!nv) AppendMenuA(cam, MF_STRING | MF_GRAYED, 0, "(no capture devices found)");
+    if (!nv) AppendMenuA(cam, MF_STRING | MF_GRAYED, 0, g_devtime ? "(no capture devices found)" : "(still looking for devices...)");
     AppendMenuA(m, MF_POPUP, (UINT_PTR)cam, "Camera or capture device");
     AppendMenuA(snd, MF_STRING | (g_in[n].adev[0] ? 0 : MF_CHECKED), 200, "(none)");
     for (int k = 0; k < na; k++) AppendMenuA(snd, MF_STRING | (!strcmp(g_in[n].adev, adev[k]) ? MF_CHECKED : 0), 201 + k, adev[k]);
@@ -1511,14 +1574,17 @@ static void source_menu(HWND hwnd, int n, int x, int y) {
     if (!nn) AppendMenuA(ndi, MF_STRING | MF_GRAYED, 0, ndi_available() ? "(no NDI sources on the network)" : ndi_status());
     AppendMenuA(m, MF_POPUP, (UINT_PTR)ndi, "NDI source");
     AppendMenuA(m, MF_SEPARATOR, 0, NULL);
+    { char t[96]; if (g_devtime) _snprintf(t, sizeof t, "Rescan cameras and NDI sources (listed %lu s ago)", (unsigned long)age); else strcpy(t, "Rescan cameras and NDI sources"); AppendMenuA(m, MF_STRING, 8, t); }
     AppendMenuA(m, MF_STRING, 9, "Unplug");
     POINT pt = { x, y }; ClientToScreen(hwnd, &pt);
     int id = TrackPopupMenu(m, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, pt.x, pt.y, 0, hwnd, NULL);
     DestroyMenu(m);
-    char buf[600];
+    char buf[600], home[MAX_PATH];
+    if (id == 8) { request_devscan(); status("Looking again for cameras, capture devices and NDI sources (a few seconds)."); return; }
     if (id == 1) {
         OPENFILENAMEA o; memset(&o, 0, sizeof o); buf[0] = 0;
         o.lStructSize = sizeof o; o.hwndOwner = hwnd; o.lpstrFile = buf; o.nMaxFile = sizeof buf; o.Flags = OFN_FILEMUSTEXIST | OFN_HIDEREADONLY;
+        o.lpstrInitialDir = input_home(n, home);
         o.lpstrFilter = "Video and pictures\0*.mp4;*.mov;*.avi;*.mkv;*.mpg;*.mpeg;*.m4v;*.webm;*.ts;*.wmv;*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif\0All files\0*.*\0";
         if (GetOpenFileNameA(&o)) set_input_source(n, buf);
     } else if (id == 2) {
@@ -2100,7 +2166,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
         }
     }
     WSADATA wsa; WSAStartup(MAKEWORD(2, 2), &wsa);
-    InitializeCriticalSection(&g_spawn_lock); InitializeCriticalSection(&g_ndi_lock);
+    InitializeCriticalSection(&g_spawn_lock); InitializeCriticalSection(&g_ndi_lock); InitializeCriticalSection(&g_devlock);
 
     g_show_prog = (tc_rgba *)calloc(NPIX, 4); g_show_prev = (tc_rgba *)calloc(NPIX, 4); g_ndi_frame = (tc_rgba *)calloc(NPIX, 4);
     for (int n = 0; n < 4; n++) {
@@ -2121,6 +2187,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
       bi.bmiHeader.biHeight = -PANEL_TV_H; g_tvdc = CreateCompatibleDC(sdc); g_tvbmp = CreateDIBSection(g_tvdc, &bi, DIB_RGB_COLORS, (void **)&g_tvbits, NULL, 0); SelectObject(g_tvdc, g_tvbmp); ReleaseDC(NULL, sdc); }
     for (int n = 0; n < 4; n++) g_in[n].thread = CreateThread(NULL, 0, input_thread, &g_in[n], 0, NULL);
     HANDLE mixer = CreateThread(NULL, 0, mixer_thread, NULL, 0, NULL);
+    request_devscan();                                /* the source menu's device lists, ready before the first right-click */
 
     WNDCLASSA wc; memset(&wc, 0, sizeof wc);
     wc.lpfnWndProc = wndproc; wc.hInstance = inst; wc.lpszClassName = "NTToaster"; wc.hCursor = LoadCursor(NULL, IDC_ARROW);
