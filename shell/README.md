@@ -91,6 +91,15 @@ original screens that NT-Toaster cannot do yet stays visible and inactive (2.0: 
 OVERLAY row, DV1/DV2, the framestore and name boxes, FREEZE; 3.1: SETUP, DV1-3, FREEZE, GRAPHICS,
 SUPERIMPOSE). Without a skin file the panel falls back to drawn buttons and the grid file's icons.
 
+## Page G: NT-Toaster's own page
+
+The 2.0 grid has a seventh page, G, that the Amiga never had: its first row holds the wipes made for the NewTek 40th
+(NewTek N, NewTek Logo, NewTek 40!, Commodore, Vizrt, Vizrt Spin, Vermeer, Laura; see `tools/effects/MAKING-WIPES.md`).
+A small G tab sits right of F; PgUp/PgDn and `CHGR G` reach it too. Pages A to F are the Toaster 2.0 project as shipped
+(`000.PJ.System2.0`), with A31 to A33 back to Sheep, Tear Page and Flying Ace. In the emulator the same eight wipes are
+project `004.PJ.NewTek40`, since NT-Toaster has no projects: its grid is `grid20.dat` (made by `mkassets.py` from
+`player/slots20.json` and the effect files) and one recorded field script per cell and speed in `player/scripts/2.0`.
+
 ## The grid files
 
 The grid files in the repository were built from the author's Toaster 2.0 and 3.1 installs with

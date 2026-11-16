@@ -9,7 +9,7 @@ effects = sys.argv[1] if len(sys.argv) > 1 else r'C:\claude\toaster\amiga\toaste
 out = bytearray(b'NTG1' + struct.pack('<H', len(slots)))
 missing = 0
 for s in slots:
-    icon = bytes(3840)
+    icon = bytes([2]) * 3840 if not s['file'] else bytes(3840)   # an empty cell: the panel grey
     p = os.path.join(effects, s['file'])
     if s['file'] and os.path.exists(p):
         d = open(p, 'rb').read()[0x130:0x130 + 960]

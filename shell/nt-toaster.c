@@ -1023,6 +1023,10 @@ static void overlay_keypad(void) {
         SetTextColor(dc, RGB(240, 240, 240)); rn.left += 4; rn.right -= 2;
         DrawTextA(dc, text, -1, &rn, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
         DrawTextA(dc, num, -1, &rk, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        if (pages() > 6) {                                /* the letter of the seventh tab, page G */
+            RECT rg = { 396 + 48 * 6, 233, 396 + 48 * 6 + 30, 233 + 18 }; SetTextColor(dc, g_page == 6 ? RGB(20, 20, 20) : RGB(235, 235, 235));
+            DrawTextA(dc, "G", -1, &rg, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        }
     } else {
         RECT r = { 542, 320, 698, 336 }; const char *nm = g_fsname[0];
         if (!nm[0]) { SelectObject(dc, old); return; }                     /* nothing loaded: the skin's own text stays */
@@ -1136,6 +1140,7 @@ static void paint(HWND hwnd, HDC wdc) {
 /* Save the window's own rendering to a BMP file (no screen capture involved). */
 static void snapshot(HWND hwnd, const char *path) {
     RECT cr; GetClientRect(hwnd, &cr);
+    if (cr.right <= 0 || cr.bottom <= 0) { cr.left = cr.top = 0; cr.right = g_winw; cr.bottom = g_winh; }   /* minimised: the layout's size (the remote's panel.png) */
     BITMAPINFO bi; memset(&bi, 0, sizeof bi);
     bi.bmiHeader.biSize = sizeof bi.bmiHeader; bi.bmiHeader.biWidth = cr.right; bi.bmiHeader.biHeight = -cr.bottom;
     bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;

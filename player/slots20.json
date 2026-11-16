@@ -98,20 +98,20 @@
  {
   "slot": 16,
   "cell": "A31",
-  "label": "Soft 40",
-  "file": "Soft40"
+  "label": "Sheep",
+  "file": "Sheep"
  },
  {
   "slot": 17,
   "cell": "A32",
-  "label": "Spiral 40",
-  "file": "Spiral40"
+  "label": "Tear Page",
+  "file": "Tear"
  },
  {
   "slot": 18,
   "cell": "A33",
-  "label": "NewTek 40!",
-  "file": "Forty"
+  "label": "Flying Ace",
+  "file": "Ace"
  },
  {
   "slot": 19,
@@ -1150,5 +1150,197 @@
   "cell": "F48",
   "label": "Smooth Fade",
   "file": "fade.2"
+ },
+ {
+  "slot": 192,
+  "cell": "G11",
+  "label": "NewTek N",
+  "file": "NewTekN"
+ },
+ {
+  "slot": 193,
+  "cell": "G12",
+  "label": "NewTek Logo",
+  "file": "NewTekLogo"
+ },
+ {
+  "slot": 194,
+  "cell": "G13",
+  "label": "NewTek 40!",
+  "file": "Forty"
+ },
+ {
+  "slot": 195,
+  "cell": "G14",
+  "label": "Commodore",
+  "file": "CommodoreC"
+ },
+ {
+  "slot": 196,
+  "cell": "G15",
+  "label": "Vizrt",
+  "file": "Vizrt"
+ },
+ {
+  "slot": 197,
+  "cell": "G16",
+  "label": "Vizrt Spin",
+  "file": "VizrtSpin"
+ },
+ {
+  "slot": 198,
+  "cell": "G17",
+  "label": "Vermeer",
+  "file": "Vermeer"
+ },
+ {
+  "slot": 199,
+  "cell": "G18",
+  "label": "Laura",
+  "file": "Laura"
+ },
+ {
+  "slot": 200,
+  "cell": "G21",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 201,
+  "cell": "G22",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 202,
+  "cell": "G23",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 203,
+  "cell": "G24",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 204,
+  "cell": "G25",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 205,
+  "cell": "G26",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 206,
+  "cell": "G27",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 207,
+  "cell": "G28",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 208,
+  "cell": "G31",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 209,
+  "cell": "G32",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 210,
+  "cell": "G33",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 211,
+  "cell": "G34",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 212,
+  "cell": "G35",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 213,
+  "cell": "G36",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 214,
+  "cell": "G37",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 215,
+  "cell": "G38",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 216,
+  "cell": "G41",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 217,
+  "cell": "G42",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 218,
+  "cell": "G43",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 219,
+  "cell": "G44",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 220,
+  "cell": "G45",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 221,
+  "cell": "G46",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 222,
+  "cell": "G47",
+  "label": "",
+  "file": ""
+ },
+ {
+  "slot": 223,
+  "cell": "G48",
+  "label": "",
+  "file": ""
  }
 ]
