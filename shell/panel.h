@@ -10,6 +10,7 @@
  */
 #ifndef NT_PANEL_H
 #define NT_PANEL_H
+#include <stddef.h>
 #include <stdint.h>
 #ifdef __cplusplus
 extern "C" {
@@ -40,6 +41,8 @@ typedef struct panel_state {
     int dragging;                   /* the T-bar is being dragged */
     int frozen;                     /* FREEZE lit */
     double tbar;                    /* the handle's position, 0 at rest to 1 at the end */
+    const char *kp_name;            /* 2.0 screen: the keypad box under the tabs, in the Switcher's own faces: this text (NULL: the skin's), */
+    int kp_num, kp_clip;            /* its number (0..999), the clip level above the scissors (< 0: the skin's) */
 } panel_state_t;
 
 /* what a point of the panel is */
@@ -54,12 +57,16 @@ panel_t *panel_create(void);
 void panel_destroy(panel_t *p);
 /* Load a skin file (NTS1). Returns the number of pieces, 0 if it could not be read (the panel then draws plain buttons). */
 int panel_load_skin(panel_t *p, const char *path);
+/* The same from the file's bytes in memory (a host without a file system, such as the web version). */
+int panel_load_skin_mem(panel_t *p, const unsigned char *data, size_t len);
 int panel_has_skin(const panel_t *p);
 
 /* Compose the screen for `st` into `out` (PANEL_W * PANEL_H pixels, 0xAARRGGBB, row-major). */
 void panel_compose(panel_t *p, const panel_state_t *st, uint32_t *out);
 /* What is at (x, y) in panel pixels, after the last compose; NULL for nothing. */
 const panel_hit_t *panel_hit(const panel_t *p, int x, int y);
+/* All the hit areas of the last compose, for a host that gives every dead pixel to the nearest live control. */
+int panel_hits(const panel_t *p, const panel_hit_t **hits);
 /* The T-bar position for a pointer at panel row `y` (the handle's centre follows the pointer), 0..1. */
 double panel_tbar_from_y(int gen, double y);
 /* The original Switcher's control that NT-Toaster leaves inactive: its name and what it did. */

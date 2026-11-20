@@ -84,7 +84,7 @@ static void inf_codes(inf_t *s, const huff_t *lit, const huff_t *dist) {
 }
 
 /* Inflate a zlib stream; returns a malloc'd buffer and its length, or NULL. */
-static uint8_t *zlib_inflate(const uint8_t *in, size_t inlen, size_t *outlen) {
+uint8_t *tc_zlib_inflate(const uint8_t *in, size_t inlen, size_t *outlen) {
     inf_t s; memset(&s, 0, sizeof s);
     if (inlen < 6) return NULL;
     s.in = in + 2; s.inlen = inlen - 2;            /* skip the two-byte zlib header */
@@ -229,7 +229,8 @@ tc_fx *tc_fx_load_mem(const uint8_t *data, size_t len) {
     if (!fx) return NULL;
     size_t at = 4;
     fx->version = version;
-    fx->gen = data[at++] ? TC_4000 : TC_ORIGINAL;
+    int raw = data[at] & 0x80;                              /* bit 7 of the generation byte: the body is stored as it is, not deflated */
+    fx->gen = (data[at++] & 0x7F) ? TC_4000 : TC_ORIGINAL;
     if (version >= 3) fx->runfmt = data[at++] ? 1 : 0;      /* FXS3 adds the run format byte */
     fx->nfields = rd16(data + at); at += 2;
     size_t ml = rd16(data + at); at += 2;
@@ -241,7 +242,8 @@ tc_fx *tc_fx_load_mem(const uint8_t *data, size_t len) {
     fx->rec_main = meta_int(fx->meta, "main"); fx->rec_prev = meta_int(fx->meta, "prev");
     if (fx->rec_main < 1 || fx->rec_main > 4) fx->rec_main = 0;
     if (fx->rec_prev < 1 || fx->rec_prev > 4) fx->rec_prev = 0;
-    fx->body = zlib_inflate(data + at, len - at, &fx->body_len);
+    if (raw) { fx->body_len = len - at; fx->body = (uint8_t *)malloc(fx->body_len ? fx->body_len : 1); if (fx->body) memcpy(fx->body, data + at, fx->body_len); }
+    else fx->body = tc_zlib_inflate(data + at, len - at, &fx->body_len);
     if (!fx->body) { tc_fx_free(fx); return NULL; }
     int nlines = index_body(fx, 0);
     if (nlines < 0) { tc_fx_free(fx); return NULL; }

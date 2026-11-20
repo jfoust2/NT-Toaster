@@ -1073,6 +1073,8 @@ static double transition_pos(void) {
 }
 
 /* Compose the panel: the shell's state goes to the panel module, which draws the Switcher's screen into the DIB. */
+static void keypad_text(char *out, size_t cap);
+static int g_knum_shown(void);
 static panel_cell_t g_pcells[MAXCELLS];
 static void compose_panel(void) {
     for (int k = 0; k < g_ncells; k++) { memcpy(g_pcells[k].cell, g_cells[k].cell, 5); g_pcells[k].has_script = g_cells[k].has_script; g_pcells[k].has_icon = g_cells[k].has_icon; g_pcells[k].icon = g_cells[k].icon; }
@@ -1080,6 +1082,7 @@ static void compose_panel(void) {
     st.gen = g_gen; st.page = g_page; st.sel = g_sel; st.ncells = g_ncells; st.cells = g_pcells;
     st.main_bus = g_main; st.prev_bus = g_prev; st.speed = g_speed; st.ovl_bus = g_ovl; st.key_mode = g_ovl ? g_keymode : 0;
     st.running = g_fxpos >= 0 || g_tcur >= 0; st.dragging = g_dragging; st.frozen = g_frozen && g_main == BUS_DV1; st.tbar = transition_pos();
+    static char kp[80]; keypad_text(kp, sizeof kp); st.kp_name = kp; st.kp_num = g_knum_shown(); st.kp_clip = g_clip;   /* the 2.0 keypad box (panel.c draws it) */
     GdiFlush();
     panel_compose(g_panel, &st, g_pbits);
 }
@@ -1087,22 +1090,12 @@ static void compose_panel(void) {
 /* The keypad's text is part of the skin picture (the Switcher screen it was cut from showed "TRJ1 On", 011); the live
    values are drawn over it: on the 2.0 panel the selected effect's name and number (or the framestore the keypad is on),
    on the 3.1 panel the framestore in DV1 and its number. Coordinates measured on the skins' background pictures. */
-static void keypad_text(char *out, size_t cap);
-static int g_knum_shown(void);
 static void fill(HDC dc, const RECT *r, COLORREF c);
 static void overlay_keypad(void) {
     HDC dc = g_pdc; char text[80], num[8]; HGDIOBJ old = SelectObject(dc, g_small);
     SetBkMode(dc, TRANSPARENT);
-    if (g_gen == 0) {
-        RECT rn = { 488, 262, 672, 278 }, rk = { 488, 283, 541, 299 };
-        keypad_text(text, sizeof text); _snprintf(num, sizeof num, "%03d", g_knum_shown());
-        fill(dc, &rn, RGB(0, 0, 0)); fill(dc, &rk, RGB(0, 0, 0));
-        SetTextColor(dc, RGB(240, 240, 240)); rn.left += 4; rn.right -= 2;
-        DrawTextA(dc, text, -1, &rn, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
-        DrawTextA(dc, num, -1, &rk, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-        { RECT rc = { 410, 262, 466, 278 }; char cl[8]; _snprintf(cl, sizeof cl, "%03d", g_clip); fill(dc, &rc, RGB(0, 0, 0)); SetTextColor(dc, RGB(240, 240, 240));   /* the clip level */
-          DrawTextA(dc, cl, -1, &rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX); }
-    } else {
+    if (g_gen == 0) { SelectObject(dc, old); return; }         /* the 2.0 box is drawn by panel.c in the Switcher's faces */
+    {
         RECT r = { 542, 320, 698, 336 }; const char *nm = g_fsname[0];
         if (!nm[0]) { SelectObject(dc, old); return; }                     /* nothing loaded: the skin's own text stays */
         int n = strlen(nm) > 7 && nm[3] == '.' && nm[6] == '.' && isdigit((unsigned char)nm[0]) ? atoi(nm) : -1;

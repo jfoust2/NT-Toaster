@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#161618">
+<meta name="description" content="NT-Toaster: the NewTek Video Toaster switcher of 1990 in your browser. Four inputs, the Toaster 2.0 effects, Program and Preview.">
+<title>NT-Toaster</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=">
+</head>
+<body>
+<div id="app">
+  <div id="inputs">
+    <div class="tile" data-n="0"><video playsinline crossorigin="anonymous" preload="auto"></video><img alt=""><div class="label"><span class="num">1</span><span class="name"></span><button class="src" title="Choose a source">&#8943;</button></div></div>
+    <div class="tile" data-n="1"><video playsinline crossorigin="anonymous" preload="auto"></video><img alt=""><div class="label"><span class="num">2</span><span class="name"></span><button class="src" title="Choose a source">&#8943;</button></div></div>
+    <div class="tile" data-n="2"><video playsinline crossorigin="anonymous" preload="auto"></video><img alt=""><div class="label"><span class="num">3</span><span class="name"></span><button class="src" title="Choose a source">&#8943;</button></div></div>
+    <div class="tile" data-n="3"><video playsinline crossorigin="anonymous" preload="auto"></video><img alt=""><div class="label"><span class="num">4</span><span class="name"></span><button class="src" title="Choose a source">&#8943;</button></div></div>
+  </div>
+  <div id="panelbox"><canvas id="panel" width="662" height="510"></canvas></div>
+  <div id="outputs">
+    <div class="mon program"><div class="title">PROGRAM</div><canvas id="program" width="752" height="480"></canvas></div>
+    <div class="mon preview"><div class="title">PREVIEW</div><canvas id="preview" width="752" height="480"></canvas></div>
+    <div id="status"><div id="status1"></div><div id="status2"></div></div>
+    <div id="buttons">
+      <button id="sound" title="Sound on / off (A)">SOUND</button>
+      <button id="tips" title="Tips over the controls on / off">TIPS</button>
+      <button id="help" title="What the controls do (F1)">?</button>
+    </div>
+  </div>
+</div>
+
+<div id="splash">
+  <div class="card">
+    <h1>NT-Toaster</h1>
+    <p>The NewTek Video Toaster switcher of 1990 running in your browser, the original card with the Toaster 2.0 effects.</p>
+    <p></p>
+    <p>Works best in landscape, so turn your phone sideways. Sound starts muted: tap SOUND to hear Program.</p>
+    <p></p>
+    <p>By John Foust jfoust@threedee.com. Versions available for Copperline, WinUAE, Windows desktop and browser.</p>
+    <p id="progress">Loading&hellip;</p>
+    <button id="start" disabled>Tap to start</button>
+    <p class="card">Thank you, NewTek!</p>
+  </div>
+</div>
+
+<div id="sheet" hidden>
+  <div class="card">
+    <h2 id="sheettitle">Input 1</h2>
+    <div id="sheetlist"></div>
+    <button class="close">Cancel</button>
+  </div>
+</div>
+
+<div id="helpbox" hidden>
+  <div class="card">
+    <h2>NT-Toaster</h2>
+    <p>This help is also behind the disk with the &ldquo;?&rdquo; on the Switcher (the Toaster&rsquo;s PROJECT button).</p>
+    <p><b>Inputs 1&ndash;4</b> (left): tap a tile to put it on Preview, tap it again to TAKE it to Program. The &#8943; button, or a long press, picks a source: the camera, a video or picture of your own, a clip, or a Toaster framestore.</p>
+    <p><b>The Switcher</b> (middle): the Toaster 2.0 screen, pixel for pixel. Tap a crouton to pick an effect (its own speed comes with it); tap it again, or AUTO, to run it from Preview to Program. TAKE cuts. S M F is the speed. Drag the T-bar to scrub the effect by hand: let go at the bottom to finish, at the top to cancel. FREEZE grabs Program into DV1. A long press on DV1 or DV2 (right-click on a desktop) loads a framestore into that bank. The PROGRAM and PREVIEW rows choose the inputs, DV1 and DV2 (the framestores), and BKG (the background matte). Tabs A&ndash;F are the effect pages; a long press on F (or <code>#G</code> in the address) opens page G, the wipes made for NewTek's 40th.</p>
+    <p><b>Program and Preview</b> (right): the card's two outputs. Sound follows Program and cross-fades through a transition. It starts muted; SOUND turns it on.</p>
+    <p><b>Tips</b>: rest the mouse on a control, or hold a finger on it, and its tip shows (slide the finger off to cancel the tap). TIPS turns them off.</p>
+    <p><b>Keys</b> (a keyboard): 1&ndash;4 Program, Q W E R Preview, 5 6 / T Y DV1 DV2, B N background, Enter TAKE, Space AUTO, S M F speed, Z FREEZE, PgUp PgDn page, Ctrl-click F for page G, A sound.</p>
+    <p class="small">NT-Toaster by John Foust jfoust@threedee.com. NT-Toaster is free software (GPL-3); the engine is <a href="https://github.com/jfoust2/NT-Toaster" target="_blank" rel="noopener">libtoastercard</a>, a model of the Toaster card built from the Switcher's own recordings. The Switcher screens and effects are NewTek's, shown with permission.</p>
+    <button class="close">Close</button>
+  </div>
+</div>
+
+<div id="tip" role="tooltip" hidden></div>
+<input id="filepick" type="file" accept="video/*,image/*" hidden>
+<script src="nt-toaster.js?v="></script>
+<script src="app.js?v="></script>
+</body>
+</html>

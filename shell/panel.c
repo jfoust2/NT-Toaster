@@ -4,6 +4,7 @@
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 #include "panel.h"
+#include "switcher_font.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -91,29 +92,41 @@ static const piece_t *piece(const panel_t *p, const char *name) {
     for (int k = 0; k < p->npieces; k++) if (!strcmp(p->pieces[k].name, name)) return &p->pieces[k];
     return NULL;
 }
-int panel_load_skin(panel_t *p, const char *path) {
+int panel_load_skin_mem(panel_t *p, const unsigned char *data, size_t len) {
     free_skin(p); p->nlit = 0; p->bg = C_BG;
-    FILE *f = fopen(path, "rb");
-    if (!f) return 0;
-    unsigned char head[6];
-    if (fread(head, 1, 6, f) != 6 || memcmp(head, "NTS1", 4)) { fclose(f); return 0; }
-    int n = head[4] | (head[5] << 8);
+    if (len < 6 || memcmp(data, "NTS1", 4)) return 0;
+    int n = data[4] | (data[5] << 8); size_t at = 6;
     p->pieces = (piece_t *)calloc((size_t)n, sizeof(piece_t)); p->npieces = 0;
+    if (!p->pieces) return 0;
     for (int k = 0; k < n; k++) {
-        unsigned char rec[36];
-        if (fread(rec, 1, 36, f) != 36) break;
+        if (at + 36 > len) break;
+        const unsigned char *rec = data + at; at += 36;
         piece_t *q = &p->pieces[k];
         memcpy(q->name, rec, 32); q->name[31] = 0; q->w = rec[32] | (rec[33] << 8); q->h = rec[34] | (rec[35] << 8);
-        q->rgb = (unsigned char *)malloc((size_t)q->w * q->h * 3);
-        if (!q->rgb || fread(q->rgb, 1, (size_t)q->w * q->h * 3, f) != (size_t)q->w * q->h * 3) break;
+        size_t bytes = (size_t)q->w * q->h * 3;
+        if (at + bytes > len) break;
+        q->rgb = (unsigned char *)malloc(bytes);
+        if (!q->rgb) break;
+        memcpy(q->rgb, data + at, bytes); at += bytes;
         p->npieces = k + 1;
     }
-    fclose(f);
     const piece_t *m = piece(p, "litmap"), *bg = piece(p, "pal_bg");
     if (m && m->h == 2) for (int k = 0; k < m->w && k < 16; k++) { p->litmap[k][0] = rgb_to_argb(m->rgb + k * 3); p->litmap[k][1] = rgb_to_argb(m->rgb + ((size_t)m->w + k) * 3); p->nlit = k + 1; }
     if (bg) p->bg = rgb_to_argb(bg->rgb);
     return p->npieces;
 }
+int panel_load_skin(panel_t *p, const char *path) {
+    FILE *f = fopen(path, "rb");
+    if (!f) { free_skin(p); return 0; }
+    fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
+    unsigned char *buf = n > 0 ? (unsigned char *)malloc((size_t)n) : NULL;
+    int pieces = 0;
+    if (buf && fread(buf, 1, (size_t)n, f) == (size_t)n) pieces = panel_load_skin_mem(p, buf, (size_t)n);
+    else free_skin(p);
+    free(buf); fclose(f);
+    return pieces;
+}
+int panel_hits(const panel_t *p, const panel_hit_t **hits) { if (hits) *hits = p->hits; return p->nhits; }
 
 /* ---- pixels */
 static void p_fill(panel_t *p, int x, int y, int w, int h, uint32_t c) {
@@ -197,6 +210,33 @@ double panel_tbar_from_y(int gen, double y) {
 const char *panel_dead_name(int gen, int k) { const desc_t *P = desc(gen); return k >= 0 && k < P->ndead ? P->dead[k].name : ""; }
 const char *panel_dead_what(int gen, int k) { const desc_t *P = desc(gen); return k >= 0 && k < P->ndead ? P->dead[k].what : ""; }
 int panel_pages(int ncells) { int n = (ncells + 31) / 32; return n < 1 ? 1 : n > 9 ? 9 : n; }
+
+/* The 2.0 keypad box: the skin picture holds the text of the screen it was cut from ("TRJ1 On", 011, clip 128), so the
+   live values go over it in the Switcher's own faces (switcher_font.h): the name in its Switcher.font from (494, 265),
+   the number in its digits from (492, 285) and the clip level from (412, 264), 16 apart. Grey levels on black. */
+static void kp_fill(uint32_t *out, int x, int y, int w, int h) { for (int j = y; j < y + h; j++) for (int i = x; i < x + w; i++) out[j * PANEL_W + i] = 0xFF000000u; }
+static void kp_glyph(uint32_t *out, int x, int y, int w, int h, const char *const *rows, int x1) {
+    for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
+        char lv = rows[j][i]; int px = x + i, py = y + j;
+        if (lv == '0' || px < 0 || px >= x1 || py < 0 || py >= PANEL_H) continue;
+        uint32_t g = (uint32_t)(lv - '0') * 85; out[py * PANEL_W + px] = 0xFF000000u | g << 16 | g << 8 | g;
+    }
+}
+static void kp_digits(uint32_t *out, int x, int y, int n, int x1) {
+    int d[3] = { n / 100 % 10, n / 10 % 10, n % 10 };
+    for (int k = 0; k < 3; k++) kp_glyph(out, x + 16 * k, y, 16, 12, (const char *const *)swf_digit[d[k]], x1);
+}
+static void keypad20(uint32_t *out, const panel_state_t *st) {
+    kp_fill(out, 488, 262, 184, 16); kp_fill(out, 488, 283, 53, 16);
+    int x = 494;
+    for (const unsigned char *s = (const unsigned char *)st->kp_name; *s; s++) {
+        if (*s < SWF_LO || *s > SWF_HI) continue;
+        const swf_glyph *gl = &swf_name[*s - SWF_LO];
+        x += gl->kern; kp_glyph(out, x, 265, gl->width, SWF_H, gl->rows, 670); x += gl->space;
+    }
+    kp_digits(out, 492, 285, st->kp_num < 0 ? 0 : st->kp_num, 541);
+    if (st->kp_clip >= 0) { kp_fill(out, 410, 262, 56, 16); kp_digits(out, 412, 264, st->kp_clip, 466); }
+}
 
 void panel_compose(panel_t *p, const panel_state_t *st, uint32_t *out) {
     char s[64], nm[24];
@@ -293,6 +333,7 @@ void panel_compose(panel_t *p, const panel_state_t *st, uint32_t *out) {
       if (slot) p_blit(p, slot, P->slot_x, P->slot_y, BL_OPAQUE); else p_fill(p, P->slot_x + 5, P->slot_y, 6, P->slot_h, C_DARK);
       if (hd) p_blit(p, hd, P->tbar_x, hy, (P->tbar_lit && (st->dragging || st->running)) ? BL_LITFACE : BL_OPAQUE); else p_button(p, P->tbar_x, hy, P->tbar_w, P->tbar_h, st->dragging);
       hit_add(p, P->tbar_x, top, P->tbar_w, bottom - top, PH_TBAR, 0); }
+    if (st->gen == 0 && st->kp_name) keypad20(out, st);
     p->out = NULL;
 }
 

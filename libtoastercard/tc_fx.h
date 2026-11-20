@@ -19,6 +19,9 @@
  *   - run format 1: a run is (u16 count, u32 RGBA pixel), the slot pixel itself, nothing regenerated;
  *   - nruns = 0xFFFF: this line's pixels are those of the same line (by position) of the previous field;
  *     nruns = 0xFFFE: of the field before that. The header words are always stored.
+ *
+ * Bit 7 of the generation byte set: the body follows as it is, not as a zlib stream (a container that compresses
+ * the whole file better, as the web version's LZMA-packed scripts do, keeps the body raw inside).
  */
 #ifndef TC_FX_H
 #define TC_FX_H
@@ -51,6 +54,9 @@ TC_API int tc_fx_default_speed(const tc_fx *fx);
    7 = the background matte; pass 0 to play the muxes as recorded.
    Returns what tc_card_end_field returns (1 when a frame was composed), or -1 on a bad index. */
 TC_API int tc_fx_play_field(const tc_fx *fx, int k, tc_card *card, int main_now, int preview_now);
+
+/* The loader's own inflate (RFC 1950 zlib stream): a malloc'd buffer and its length, or NULL. */
+TC_API uint8_t *tc_zlib_inflate(const uint8_t *in, size_t inlen, size_t *outlen);
 
 #ifdef __cplusplus
 }

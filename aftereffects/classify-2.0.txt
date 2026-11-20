@@ -1,0 +1,202 @@
+A11 TRJ1 On                  M fields   88  MOVES  worst 0.872 at 39
+A12 TRJ2 Off                 M fields   85  MOVES  worst 0.710 at 49
+A13 TRJ3 On                  M fields   83  MOVES  worst 0.663 at 39
+A14 TRJ4 Off                 M fields   85  MOVES  worst 0.662 at 33
+A15 TRJ5 On                  M fields   83  MOVES  worst 0.667 at 41
+A16 Snake In                 M fields   80  MOVES  worst 1.000 at 47
+A17 Ping Pong                M fields   80  MOVES  worst 0.976 at 49
+A18 TRJ Wipe                 M fields   80  wipe   worst 0.000 at -1
+A21 Take off,eh?             M fields   83  MOVES  worst 1.000 at 31
+A22 Kicked Puppy             M fields   80  MOVES  worst 1.000 at 39
+A23 Bounce                   M fields   84  MOVES  worst 1.000 at 9
+A24 TMB1 On                  M fields   78  MOVES  worst 0.774 at 39
+A25 TMB2 Off                 M fields   84  MOVES  worst 0.774 at 29
+A26 TMB3 On                  M fields   85  MOVES  worst 0.853 at 17
+A27 TRJ Swap On              M fields   80  MOVES  worst 1.000 at 11
+A28 TRJ Swap Off             M fields   83  MOVES  worst 1.000 at 55
+A31 Sheep                    M fields  670  wipe   worst 0.000 at -1
+A32 Tear Page                M fields  283  wipe   worst 0.000 at -1
+A33 Flying Ace               M fields  139  wipe   worst 0.000 at -1
+A34 ClapBoard                M fields  187  wipe   worst 0.000 at -1
+A35 Sine Matte               M fields  139  wipe   worst 0.000 at -1
+A36 Shatter                  M fields  158  wipe   worst 0.000 at -1
+A37 PeelFlyAway              M fields  233  MOVES  worst 0.663 at 159
+A38 Cube                     M fields  213  MOVES  worst 0.781 at 169
+A41 SmallBlocks              M fields  110  wipe   worst 0.000 at -1
+A42 Med Blocks               M fields  111  wipe   worst 0.000 at -1
+A43 Drop Blocks              M fields  196  wipe   worst 0.000 at -1
+A44 Van Gogh                 M fields  103  wipe   worst 0.000 at -1
+A45 Spray Paint              M fields  161  wipe   worst 0.000 at -1
+A46 Pour                     M fields  210  wipe   worst 0.000 at -1
+A47 Drip                     M fields  242  wipe   worst 0.000 at -1
+A48 Smooth Fade              M fields   64  wipe   worst 0.000 at -1
+B11 Unsplit ~C               M fields   75  MOVES  worst 1.000 at 13
+B12 Split ~L&R               M fields   70  MOVES  worst 1.000 at 25
+B13 Slide Out V              M fields   70  MOVES  worst 1.000 at 9
+B14 Slide In V               M fields   71  MOVES  worst 1.000 at 25
+B15 Unsqueeze ~R             M fields   69  MOVES  worst 0.900 at 9
+B16 Unsqueeze ~B             M fields   50  MOVES  worst 0.860 at 5
+B17 Squeeze ~B               M fields   55  MOVES  worst 0.926 at 35
+B18 Expand ~L&R              M fields   70  MOVES  worst 0.750 at 7
+B21 Veg-O-Matic              M fields  129  wipe   worst 0.000 at -1
+B22 Slicer                   M fields  129  wipe   worst 0.000 at -1
+B23 Diag Blinds              M fields  124  wipe   worst 0.000 at -1
+B24 Wedges                   M fields   93  wipe   worst 0.000 at -1
+B25 ZigZags                  M fields   93  wipe   worst 0.000 at -1
+B26 MatteSlats               M fields  108  wipe   worst 0.000 at -1
+B27 Raster                   M fields  158  wipe   worst 0.000 at -1
+B28 Scanner                  M fields  144  wipe   worst 0.000 at -1
+B31 Clouds                   M fields  222  wipe   worst 0.000 at -1
+B32 Fire                     M fields  113  wipe   worst 0.000 at -1
+B33 SoftCirc In              M fields   93  wipe   worst 0.000 at -1
+B34 SoftCirc Out             M fields   94  wipe   worst 0.000 at -1
+B35 Heart                    M fields  147  wipe   worst 0.000 at -1
+B36 Iris                     M fields  116  wipe   worst 0.000 at -1
+B37 Spin Explode             M fields  372  MOVES  worst 0.967 at 267
+B38 HemiSpheres              M fields  357  MOVES  worst 0.926 at 199
+B41 Kiki Wave                M fields  140  wipe   worst 0.000 at -1
+B42 Kiki Legs                M fields  166  wipe   worst 0.000 at -1
+B43 KikCartwheel             M fields  153  wipe   worst 0.000 at -1
+B44 Kiki Twirl               M fields  231  wipe   worst 0.000 at -1
+B45 Kiki Peep                M fields  267  wipe   worst 0.000 at -1
+B46 Smoke Wisps              M fields  353  wipe   worst 0.000 at -1
+B47 BrimStone                M fields  354  wipe   worst 0.000 at -1
+B48 Smooth Fade              M fields   65  wipe   worst 0.000 at -1
+C11 Slats On V               M fields   70  MOVES  worst 1.000 at 13
+C12 Slats Off V              M fields   67  MOVES  worst 1.000 at 17
+C13 Slats On ~R              M fields   82  MOVES  worst 1.000 at 9
+C14 Slats Off ~L             M fields   82  MOVES  worst 1.000 at 43
+C15 Slats Off ~R             M fields   40  MOVES  worst 1.000 at 21
+C16 Slats On ~R              M fields   42  MOVES  worst 0.902 at 7
+C17 Roll3 On ~R              M fields   80  MOVES  worst 1.000 at 17
+C18 TDE Whip On              M fields   80  MOVES  worst 1.000 at 7
+C21 MatteCurtain             M fields  224  wipe   worst 0.000 at -1
+C22 TDE Blinds6              M fields   83  wipe   worst 0.000 at -1
+C23 Thin V Slats             M fields   93  wipe   worst 0.000 at -1
+C24 Tiles                    M fields   93  wipe   worst 0.000 at -1
+C25 Squares                  M fields   93  wipe   worst 0.000 at -1
+C26 Diamonds                 M fields   94  wipe   worst 0.000 at -1
+C27 Squares Bord             M fields  116  wipe   worst 0.000 at -1
+C28 DiamondsBord             M fields  112  wipe   worst 0.000 at -1
+C31 Ragged In                M fields  146  wipe   worst 0.000 at -1
+C32 Ragged Out               M fields  144  wipe   worst 0.000 at -1
+C33 Circle 2 In              M fields   87  wipe   worst 0.000 at -1
+C34 Circle 2 Out             M fields   87  wipe   worst 0.000 at -1
+C35 Clock                    M fields  152  wipe   worst 0.000 at -1
+C36 Grind Up                 M fields  223  wipe   worst 0.000 at -1
+C37 SkyLine                  M fields  213  wipe   worst 0.000 at -1
+C38 Puzzle4                  M fields  267  MOVES  worst 1.000 at 13
+C41 QB Pass                  M fields  151  wipe   worst 0.000 at -1
+C42 Pitcher                  M fields  157  wipe   worst 0.000 at -1
+C43 Basket Pass              M fields  143  wipe   worst 0.000 at -1
+C44 Tennis Serve             M fields  139  wipe   worst 0.000 at -1
+C45 Golf Swing               M fields  166  wipe   worst 0.000 at -1
+C46 WeightLifter             M fields  203  wipe   worst 0.000 at -1
+C47 Mr. Clean                M fields  150  wipe   worst 0.000 at -1
+C48 Smooth Fade              M fields   64  wipe   worst 0.000 at -1
+D11 Wipe ~R                  M fields   49  wipe   worst 0.000 at -1
+D12 Wipe ~L                  M fields   49  wipe   worst 0.000 at -1
+D13 Wipe ~B                  M fields   49  wipe   worst 0.000 at -1
+D14 Wipe ~T                  M fields   49  wipe   worst 0.000 at -1
+D15 Pos Expand               M fields   59  MOVES  worst 0.611 at 17
+D16 Pos Shrink               M fields   54  MOVES  worst 0.594 at 31
+D17 Pos Wipe In              M fields   50  wipe   worst 0.000 at -1
+D18 Pos Wipe Out             M fields   50  wipe   worst 0.000 at -1
+D21 Soft L~R                 M fields   94  wipe   worst 0.000 at -1
+D22 Soft R~L                 M fields   95  wipe   worst 0.000 at -1
+D23 Soft T~B                 M fields   93  wipe   worst 0.000 at -1
+D24 Soft B~T                 M fields   93  wipe   worst 0.000 at -1
+D25 Diag TL~BR               M fields   93  wipe   worst 0.000 at -1
+D26 Diag BR~TL               M fields   93  wipe   worst 0.000 at -1
+D27 Diag BL~TR               M fields   93  wipe   worst 0.000 at -1
+D28 Diag TR~BL               M fields   94  wipe   worst 0.000 at -1
+D31 Push ~B                  M fields   54  MOVES  worst 1.000 at 9
+D32 Pull ~T                  M fields   53  MOVES  worst 1.000 at 13
+D33 Pull ~B                  M fields   50  MOVES  worst 1.000 at 9
+D34 Push ~T                  M fields   54  MOVES  worst 1.000 at 9
+D35 Push ~BR                 M fields   48  MOVES  worst 1.000 at 9
+D36 Pull ~BR                 M fields   54  MOVES  worst 1.000 at 11
+D37 Vacuum                   M fields  137  MOVES  worst 0.403 at 97
+D38 Spin Off                 M fields  234  MOVES  worst 0.918 at 63
+D41 Push ~R                  M fields   72  MOVES  worst 1.000 at 11
+D42 Push ~L                  M fields   66  MOVES  worst 1.000 at 5
+D43 Pull ~R                  M fields   73  MOVES  worst 1.000 at 17
+D44 Pull ~L                  M fields   65  MOVES  worst 1.000 at 11
+D45 Push.B ~R                M fields   73  MOVES  worst 1.000 at 13
+D46 Pull.B ~R                M fields   70  MOVES  worst 1.000 at 17
+D47 Roll1 Off ~L             M fields   89  MOVES  worst 0.396 at 61
+D48 Smooth Fade              M fields   65  wipe   worst 0.000 at -1
+E11 Cross Wipe               M fields   78  wipe   worst 0.000 at -1
+E12 Blinds Wipe2             M fields   79  wipe   worst 0.000 at -1
+E13 Wipe.B ~C                M fields   86  wipe   worst 0.000 at -1
+E14 Squeeze.B ~C             M fields   80  MOVES  worst 0.602 at 53
+E15 Squeeze H                M fields   50  MOVES  worst 0.586 at 29
+E16 Unsqueeze H              M fields   55  MOVES  worst 0.586 at 11
+E17 Letterbox In             M fields   80  MOVES  worst 1.000 at 5
+E18 TDE:Grow Up              M fields   80  MOVES  worst 1.000 at 5
+E21 Tmb.BKG H                M fields   77  MOVES  worst 0.638 at 29
+E22 Tmb.BKG V                M fields   75  MOVES  worst 0.625 at 29
+E23 3Blinds ~BKG             M fields   88  wipe   worst 0.000 at -1
+E24 Sqz.BKG ~C               M fields   89  MOVES  worst 0.594 at 31
+E25 Tmb.BKG ~C               M fields   88  MOVES  worst 0.780 at 25
+E26 Sqz.TRLS ~C              M fields   85  wipe   worst 0.000 at -1
+E27 Tmb.TRLS ~C              M fields  145  wipe   worst 0.000 at -1
+E28 TRJ.TRLS Out             M fields  146  wipe   worst 0.000 at -1
+E31 Implode                  M fields  111  wipe   worst 0.000 at -1
+E32 Explode                  M fields  111  wipe   worst 0.000 at -1
+E33 SoftSine L~R             M fields  144  wipe   worst 0.000 at -1
+E34 Arrow                    M fields  163  wipe   worst 0.000 at -1
+E35 Fly In                   M fields  159  wipe   worst 0.000 at -1
+E36 Fly Out                  M fields  159  wipe   worst 0.000 at -1
+E37 Diag Points              M fields  104  wipe   worst 0.000 at -1
+E38 Diamond                  M fields  105  wipe   worst 0.000 at -1
+E41 Wiper                    M fields  152  wipe   worst 0.000 at -1
+E42 Weave                    M fields   97  wipe   worst 0.000 at -1
+E43 Puzzle                   M fields  103  wipe   worst 0.000 at -1
+E44 Seismic Wave             M fields  163  wipe   worst 0.000 at -1
+E45 Shuffle                  M fields  163  wipe   worst 0.000 at -1
+E46 Spiral                   M fields   96  wipe   worst 0.000 at -1
+E47 PeelWhtBkg               M fields  151  wipe   worst 0.000 at -1
+E48 Smooth Fade              M fields   65  wipe   worst 0.000 at -1
+F11 Brady Effect             M fields   88  MOVES  worst 0.798 at 31
+F12 Tiles ~Inf.              M fields   88  MOVES  worst 0.763 at 35
+F13 Overshoot In             M fields   80  MOVES  worst 0.604 at 7
+F14 Zoom Out                 M fields   90  MOVES  worst 0.657 at 41
+F15 Expand Out V             M fields   88  MOVES  worst 0.602 at 25
+F16 Expand Out H             M fields   88  MOVES  worst 0.615 at 29
+F17 Unstretch ~R             M fields   80  MOVES  worst 1.000 at 5
+F18 Pour It In               M fields   80  MOVES  worst 1.000 at 5
+F21 Inf Slide ~L             M fields  118  MOVES  worst 1.000 at 17
+F22 Mosaic Out               M fields   88  MOVES  worst 0.661 at 39
+F23 Mosaic WP ~R             M fields   51  wipe   worst 0.000 at -1
+F24 Zoom.TRLS                M fields   56  wipe   worst 0.000 at -1
+F25 Luma Fade 1              M fields   84  MOVES  worst 0.967 at 53
+F26 Cross Fade 2             M fields   84  wipe   worst 0.000 at -1
+F27 Cross Fade 3             M fields   79  wipe   worst 0.000 at -1
+F28 Snow Fade                M fields   93  wipe   worst 0.000 at -1
+F31 Sqz FD Out               M fields   60  wipe   worst 0.000 at -1
+F32 Cbars Flip               M fields  346  wipe   worst 0.000 at -1
+F33 CountDown                M fields  635  wipe   worst 0.000 at -1
+F34 Old Film                 M fields 2728  wipe   worst 0.000 at -1
+F35 ChromaFX 1               M fields   20  wipe   worst 0.000 at -1
+F36 ChromaFX 2               M fields   20  wipe   worst 0.000 at -1
+F37 ChromaFX 3               M fields   19  wipe   worst 0.000 at -1
+F38 ChromaFX 4               M fields   17  wipe   worst 0.000 at -1
+F41 Transporter              M fields   15  wipe   worst 0.000 at -1
+F42 Decay Trails             M fields   15  wipe   worst 0.000 at -1
+F43 Trail on WHT             M fields   14  wipe   worst 0.000 at -1
+F44 Trail on BLK             M fields   16  wipe   worst 0.000 at -1
+F45 SMPTE Bars               M fields  103  wipe   worst 0.000 at -1
+F46 Art Card                 M fields   16  MOVES  worst 0.614 at 9
+F47 Take                     M fields   16  wipe   worst 0.000 at -1
+F48 Smooth Fade              M fields   65  wipe   worst 0.000 at -1
+G11 NewTek N                 M fields  145  wipe   worst 0.000 at -1
+G12 NewTek Logo              M fields  146  wipe   worst 0.000 at -1
+G13 NewTek 40!               M fields  145  wipe   worst 0.000 at -1
+G14 Commodore                M fields  146  wipe   worst 0.000 at -1
+G15 Vizrt                    M fields  146  wipe   worst 0.000 at -1
+G16 Vizrt Spin               M fields  145  wipe   worst 0.000 at -1
+G17 Vermeer                  M fields  146  wipe   worst 0.000 at -1
+G18 Laura                    M fields  146  wipe   worst 0.000 at -1
+74 of 200 move the picture
+flags written to build\scripts.bin

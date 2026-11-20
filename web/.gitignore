@@ -1,0 +1,5 @@
+dist/
+test/build/
+test/out/
+test/pictures/
+deploy.sh
