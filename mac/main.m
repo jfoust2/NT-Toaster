@@ -59,7 +59,7 @@ enum { WG_MAIN, WG_PREV, WG_PAGE, WG_SEL, WG_SPEED, WG_RUNNING, WG_FROZEN, WG_HO
 #define CROP_H 510
 static const double FIELD_HZ = 59.94;
 
-/* The window at scale 1: the panel on the left, Preview over Program on the right, the four inputs underneath,
+/* The window at scale 1: the panel on the left, Program over Preview on the right, the four inputs underneath,
    a status line at the bottom. Everything scales with the window. */
 #define GAP 8.0
 #define MON_H 251.0
@@ -214,8 +214,8 @@ static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRe
 - (NSPoint)origin { CGFloat s = self.scale; return NSMakePoint((self.bounds.size.width - BASE_W * s) / 2, (self.bounds.size.height - BASE_H * s) / 2); }
 - (NSRect)base:(NSRect)r { CGFloat s = self.scale; NSPoint o = self.origin; return NSMakeRect(o.x + r.origin.x * s, o.y + r.origin.y * s, r.size.width * s, r.size.height * s); }
 - (NSRect)panelRect { return [self base:NSMakeRect(GAP, GAP, CROP_W, CROP_H)]; }
-- (NSRect)previewRect { return [self base:NSMakeRect(GAP + CROP_W + GAP, GAP, MON_W, MON_H)]; }
-- (NSRect)programRect { return [self base:NSMakeRect(GAP + CROP_W + GAP, GAP + CROP_H - MON_H, MON_W, MON_H)]; }
+- (NSRect)programRect { return [self base:NSMakeRect(GAP + CROP_W + GAP, GAP, MON_W, MON_H)]; }
+- (NSRect)previewRect { return [self base:NSMakeRect(GAP + CROP_W + GAP, GAP + CROP_H - MON_H, MON_W, MON_H)]; }
 - (NSRect)tileRect:(int)i { return [self base:NSMakeRect(GAP + i * (TILE_W + GAP), GAP + CROP_H + GAP, TILE_W, TILE_H)]; }
 - (NSRect)statusRect { return [self base:NSMakeRect(GAP, GAP + CROP_H + GAP + TILE_H + 4, BASE_W - 2 * GAP, STATUS_H - 8)]; }
 
