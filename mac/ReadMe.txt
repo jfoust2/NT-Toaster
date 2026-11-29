@@ -9,12 +9,7 @@ Needs an Apple Silicon Mac (M1 or later) with macOS 14 or later.
 INSTALL
 Drag NT-Toaster to the Applications folder.
 
-The first time you open it, macOS will refuse, because it isn't signed by an Apple-registered
-developer. Do this once:
-  1. Double-click NT-Toaster and click Done (or OK) on the warning.
-  2. Open System Settings > Privacy & Security, scroll down, and click "Open Anyway" next to
-     NT-Toaster. Confirm with your password.
-Or, in Terminal:  xattr -dr com.apple.quarantine /Applications/NT-Toaster.app
+It is signed by Syndesis Corporation and notarized by Apple, so it opens like any other app.
 
 USE
 - Click an effect to choose it; click it again (or AUTO, or Space) to run it.

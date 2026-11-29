@@ -12,6 +12,16 @@ default `../web/dist`). Its `assets/`, `scripts/` and `media/` are copied into t
 The result is `mac/build/NT-Toaster.app`, ad-hoc signed. The engine is compiled with `-ffp-contract=off`, which keeps
 it bit-identical to the Windows and web builds.
 
+## Sign and send
+
+    mac/sign.sh
+
+This signs the app with the Developer ID certificate in the keychain and runs `package.sh`. It then has Apple notarize
+the `.dmg` (notarytool profile `nt-notary`) and staples the ticket to it.
+- Run it in Terminal on the Mac's own desktop. Over ssh or a remote-desktop terminal, codesign fails with
+  `errSecInternalComponent`.
+- `package.sh` alone makes an unsigned `.dmg`, which needs "Open Anyway" in Privacy & Security on the first launch.
+
 ## Use
 
 - **Panel**: click as on the Amiga. Drag the T-bar. Ctrl-click or right-click the F tab for page G, and DV1/DV2 to load a framestore.
