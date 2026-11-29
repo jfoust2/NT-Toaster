@@ -21,12 +21,12 @@ DEMO = r'C:\claude\toaster\demo\media'
 # the site's clips: (source file, name in the menu, seconds from its start)
 DEFAULT_CLIPS = [
     (os.path.join(DEMO, 'NewTek', 'Video Toaster Revolution 6m30-6m50.mp4'), 'NewTek: Video Toaster Revolution', 20),
-    (os.path.join(DEMO, 'Input 2', 'So Zuppy - Plea (Official Video).mp4'), 'So Zuppy - Plea (Official Video)', 60),
+    (os.path.join(DEMO, 'Stoplight', 'StoplightClip.MOV'), 'Stoplight', 15),
     (os.path.join(DEMO, 'Input 3', 'clip1-testpattern.mp4'), 'clip1-testpattern', 60),
     (os.path.join(DEMO, 'Input 4', 'clip2-mandelbrot.mp4'), 'clip2-mandelbrot', 60),
 ]
 # what inputs 1-4 show when the page opens
-START = [{'clip': 'NewTek: Video Toaster Revolution'}, {'clip': 'So Zuppy - Plea (Official Video)'}, {'fs': 'Babylon5'}, {'clip': 'clip2-mandelbrot'}]
+START = [{'clip': 'NewTek: Video Toaster Revolution'}, {'clip': 'Stoplight'}, {'fs': 'Babylon5'}, {'clip': 'clip2-mandelbrot'}]
 
 def arg(name, default):
     if name in sys.argv: return sys.argv[sys.argv.index(name) + 1]
