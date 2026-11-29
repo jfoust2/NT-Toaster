@@ -2252,10 +2252,10 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
     request_devscan();                                /* the source menu's device lists, ready before the first right-click */
 
     WNDCLASSA wc; memset(&wc, 0, sizeof wc);
-    wc.lpfnWndProc = wndproc; wc.hInstance = inst; wc.lpszClassName = "NTToaster"; wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+    wc.lpfnWndProc = wndproc; wc.hInstance = inst; wc.lpszClassName = "NTToaster"; wc.hCursor = LoadCursor(NULL, IDC_ARROW); wc.hIcon = LoadIconA(inst, MAKEINTRESOURCEA(1));   /* nt-toaster.rc */
     RegisterClassA(&wc);
     WNDCLASSA oc; memset(&oc, 0, sizeof oc);
-    oc.lpfnWndProc = outproc; oc.hInstance = inst; oc.lpszClassName = "NTToasterOut"; oc.hCursor = LoadCursor(NULL, IDC_ARROW); oc.style = CS_DBLCLKS;
+    oc.lpfnWndProc = outproc; oc.hInstance = inst; oc.lpszClassName = "NTToasterOut"; oc.hCursor = LoadCursor(NULL, IDC_ARROW); oc.hIcon = wc.hIcon; oc.style = CS_DBLCLKS;
     RegisterClassA(&oc);
     if (g_scale != 1 && g_scale != 2) g_scale = scale_fits(2) ? 2 : 1;     /* as big as the screen allows, in whole pixels */
     layout();

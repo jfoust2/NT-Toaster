@@ -5,7 +5,9 @@ VTLOGO_PNG is 001.FS.VTLogo decoded and aspect-corrected (752x560). Writes, besi
     NT-Toaster.icon/Assets/dial.png   1024x1024, the dial alone on transparency: the layer of NT-Toaster.icon (Icon Composer;
                       macOS draws the rounded square, the grey fill and the glass)
     NT-Toaster.png    1024x1024, the finished icon in Apple's older template (an 824 px rounded square with a
-                      shadow): the source of NT-Toaster.icns for macOS 14-15, and of the Windows .ico
+                      shadow): the source of NT-Toaster.icns for macOS 14-15
+and, for the Windows program:
+    ../../shell/nt-toaster.ico   16..256 px: the same grey plate and dial filling the square, as Windows icons do
 """
 import os, sys
 from PIL import Image, ImageDraw, ImageFilter
@@ -55,7 +57,12 @@ def main(path):
     icon = Image.alpha_composite(icon, sh)
     top = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0)); top.paste(plate, (100, 100), squircle(824, 185))
     Image.alpha_composite(icon, top).save(os.path.join(HERE, 'NT-Toaster.png'))
-    print('wrote dial.png and NT-Toaster.png')
+    # Windows: the plate fills the square with a smaller corner radius; each size is drawn from the 824 plate
+    win = Image.new('RGBA', (824, 824), (0, 0, 0, 0)); win.paste(plate, (0, 0), squircle(824, 110))
+    sizes = [256, 64, 48, 40, 32, 24, 20, 16]
+    frames = [win.resize((n, n), Image.LANCZOS) for n in sizes]
+    frames[0].save(os.path.join(HERE, '..', '..', 'shell', 'nt-toaster.ico'), sizes=[(n, n) for n in sizes], append_images=frames[1:])
+    print('wrote dial.png, NT-Toaster.png and shell/nt-toaster.ico')
 
 if __name__ == '__main__':
     main(sys.argv[1])
