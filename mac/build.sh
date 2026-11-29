@@ -19,7 +19,18 @@ clang $CFLAGS -o "$app/Contents/MacOS/NT-Toaster" "$obj"/*.o \
     -framework Cocoa -framework AVFoundation -framework CoreMedia -framework CoreVideo -framework QuartzCore \
     -framework Accelerate -framework UniformTypeIdentifiers -lm
 cp "$here/Info.plist" "$app/Contents/"
-[ -f "$here/NT-Toaster.icns" ] && cp "$here/NT-Toaster.icns" "$app/Contents/Resources/"
+# the icon: icon/NT-Toaster.icon (Icon Composer) compiled to Assets.car for macOS 26 and later, plus NT-Toaster.icns,
+# which actool renders from it for earlier systems; without Xcode's actool, the .icns comes from icon/NT-Toaster.png
+if xcrun --find actool >/dev/null 2>&1; then
+    xcrun actool "$here/icon/NT-Toaster.icon" --compile "$app/Contents/Resources" --platform macosx --minimum-deployment-target 14.0         --app-icon NT-Toaster --output-partial-info-plist "$obj/icon.plist" --output-format human-readable-text > "$obj/actool.log" 2>&1         || { cat "$obj/actool.log"; exit 1; }
+else
+    set_=$obj/NT-Toaster.iconset; rm -rf "$set_"; mkdir -p "$set_"
+    for s in 16 32 128 256 512; do
+        sips -z $s $s "$here/icon/NT-Toaster.png" --out "$set_/icon_${s}x${s}.png" >/dev/null
+        sips -z $((s * 2)) $((s * 2)) "$here/icon/NT-Toaster.png" --out "$set_/icon_${s}x${s}@2x.png" >/dev/null
+    done
+    iconutil -c icns "$set_" -o "$app/Contents/Resources/NT-Toaster.icns"
+fi
 # the data: the effect recordings, the Switcher screen and grid, the framestores, the demo clips (not the web page itself)
 mkdir -p "$app/Contents/Resources/dist"
 for d in assets scripts media; do rsync -a --delete "$dist/$d/" "$app/Contents/Resources/dist/$d/"; done
