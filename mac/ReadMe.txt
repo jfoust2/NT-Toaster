@@ -29,8 +29,8 @@ NT-Toaster is free software under the GNU GPL version 3 (COPYING.txt).
 
 Thank you: To NewTek and Tim Jenison. The Video Toaster, its Switcher screens and its effects 
 are NewTek's, shown with permission. To the Copperline and WinUAE projects, and to 
-Milwaukee's [So Zuppy](https://sozuppy.com/) for the "Stoplight Apocalypse" clip.
+Milwaukee's So Zuppy (sozuppy.com) for the "Stoplight Apocalypse" clip.
 
-NT-Toaster was made by John Foust and his friend Claude. In 1990, his company [Syndesis](https://www.threedee.com/) made the InterChange technology that formed the "TIO" subsystem in the 
+NT-Toaster was made by John Foust and his friend Claude. In 1990, his company Syndesis (www.threedee.com) made the InterChange technology that formed the "TIO" subsystem in the 
 original Toaster and Lightwave that allowed them to load 3D models like Sculpt 3D, 
 Wavefront .obj, AutoCAD DXF, 3D Studio, and Swivel and images like Mac PICT.
