@@ -5,7 +5,7 @@
     python site.py              then from web/:  npx wrangler deploy   (videotoaster.app)
 
 pages/index.md becomes the home page, pages/NAME.md becomes NAME/index.html (so its address is /NAME/). A page starts
-with 'title:' and 'description:' lines, then Markdown: # headings, paragraphs, - lists, **bold**, *italic*, `code`,
+with 'title:' and 'description:' lines, then Markdown: # headings, paragraphs, - lists, 1. numbered lists, **bold**, *italic*, `code`,
 [links](url), ![pictures](url); a line starting with < is HTML and passes through as it is. Write links as on the home
 page (switcher/, download/, img/...): on the other pages they are made relative to the top for you.
 pages/page.html is the frame around every page, pages/pages.css its look, pages/img/ its pictures."""
@@ -36,11 +36,11 @@ def inline_text(s, root):
     return s
 
 def markdown(text, root):
-    out, para, items = [], [], None
+    out, para, items, tag = [], [], None, 'ul'
     def flush():
         nonlocal para, items
         if para: out.append('<p>%s</p>' % inline(' '.join(para), root)); para = []
-        if items is not None: out.append('<ul>\n%s\n</ul>' % '\n'.join('<li>%s</li>' % inline(' '.join(i), root) for i in items)); items = None
+        if items is not None: out.append('<%s>\n%s\n</%s>' % (tag, '\n'.join('<li>%s</li>' % inline(' '.join(i), root) for i in items), tag)); items = None
     for line in text.splitlines():
         t = line.strip()
         if not t: flush(); continue
@@ -49,10 +49,12 @@ def markdown(text, root):
         h = re.match(r'(#{1,3})\s+(.*)', t)
         if h:
             flush(); n = len(h.group(1)); out.append('<h%d>%s</h%d>' % (n, inline(h.group(2), root), n)); continue
-        if re.match(r'[-*]\s+', t):
-            if para: flush()
-            if items is None: items = []
-            items.append([t[2:].strip()]); continue
+        li = re.match(r'([-*]|\d+\.)\s+', t)                     # - or * a list, 1. 2. ... a numbered list
+        if li:
+            kind = 'ul' if li.group(1) in ('-', '*') else 'ol'
+            if para or (items is not None and kind != tag): flush()
+            if items is None: items, tag = [], kind
+            items.append([t[li.end():].strip()]); continue
         if items is not None and line.startswith('  '): items[-1].append(t); continue
         if items is not None: flush()
         para.append(t)

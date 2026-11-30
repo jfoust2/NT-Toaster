@@ -1,5 +1,5 @@
 title: Downloads: NT-Toaster
-description: NT-Toaster for Mac and Windows, the OBS Studio plug-in, and the Toaster emulators.
+description: NT-Toaster for Mac and Windows, the OBS Studio plug-in, the After Effects plug-in, and the Toaster emulators.
 
 # Downloads
 
@@ -8,7 +8,8 @@ All of these are free. The files are on GitHub, beside the source code they were
 ## NT-Toaster for Mac
 
 For Macs with macOS 14 (Sonoma) or later, Apple Silicon or Intel. A disk image: open it and drag NT-Toaster to
-Applications. It is signed and notarized by Apple, and the demo clips and framestores are inside.
+Applications. It is signed and notarized by Apple, and the demo clips and framestores are inside. Its inputs also take
+your cameras and your own movies and pictures: drop a file on an input, or right-click it.
 
 <p><a class="button" href="https://github.com/jfoust2/NT-Toaster/releases/latest">NT-Toaster for Mac (.dmg)</a></p>
 
@@ -28,17 +29,22 @@ driven remotely with the Toaster's own ARexx commands. The read-me inside explai
 ## NT-Toaster for OBS Studio
 
 A source for OBS Studio 31 or newer on 64-bit Windows. It switches between four of your other OBS sources with the
-Toaster's effects, with the Switcher in a dock. It uses the effect recordings from NT-Toaster for Windows, so get that
-too. The read-me inside says where each part goes.
+Toaster's effects, with the Switcher in a dock. The Switcher panel and the Toaster 2.0 and 3.1 effect recordings are
+inside the zip. The read-me inside says where it goes.
 
 <p><a class="button" href="https://github.com/jfoust2/obs-nt-toaster/releases/latest">OBS plug-in (.zip)</a></p>
 
-## NT-Toaster Wipes for After Effects (coming soon)
+## NT-Toaster Wipes for After Effects
 
 An After Effects effect for 64-bit Windows with all 192 Toaster 2.0 transitions and the party wipes of page G, at slow,
 medium and fast. Apply it between two layers and keyframe the transition, or let it run at the Switcher's own pace.
 *Authentic* mode gives the card's own NTSC picture; *Clean* applies the effect to your layers at their full
-resolution. Everything is in one file. It will be here once it has been tried in After Effects.
+resolution. The zip has an installer, a guide, two sample clips and a script that builds a test composition.
+[How to install and use it](aftereffects/).
+
+<p><a class="button" href="https://github.com/jfoust2/NT-Toaster/releases/latest">NT-Toaster Wipes for After Effects (.zip)</a></p>
+
+
 
 ## The original Toaster software in an emulator
 
