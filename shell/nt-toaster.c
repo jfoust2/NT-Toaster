@@ -1475,11 +1475,16 @@ static const char *ABOUT_TEXT =
     "model of the card that matches the emulator frame for frame. The panel is the Switcher's "
     "own screen, pixel for pixel, with the live parts drawn over it.\n\n"
     "Credits\n"
-    "The Video Toaster, its Switcher and its effects: NewTek, 1990-1995 (Tim Jenison, Brad Carvey, Allen "
-    "Hastings, Stuart Ferguson, Kiki Stockhammer and the rest of the Topeka crew).  Switcher source "
-    "released as open source by NewTek.  Copperline Amiga emulator and its Toaster card emulation: the "
+    "The Video Toaster, its Switcher and its effects by NewTek.  Switcher source "
+    "released as open source by NewTek.  Copperline Amiga emulator and its Toaster card emulation, derived from the "
     "Video-toaster-flyer project.  ffmpeg for decoding, recording and streaming.  NDI by NewTek / Vizrt.  "
-    "NT-Toaster, libtoastercard and the capture tools: John Foust with Claude, 2026.\n\n"
+    "NT-Toaster, libtoastercard and the capture tools: John Foust of threedee.com with Claude, 2026.\n\n"
+    "Thank you\n"
+    "To NewTek and Tim Jenison. The Video Toaster, its Switcher screens and its effects are NewTek's, shown with "
+    "permission. To the Copperline and WinUAE projects, and to Milwaukee's So Zuppy (sozuppy.com) for the \"Stoplight Apocalypse\" clip.\n\n"
+    "NT-Toaster was made by John Foust and his friend Claude. In 1990, his company Syndesis (threedee.com) made the InterChange technology "
+    "that formed the \"TIO\" subsystem in the original Toaster and Lightwave that allowed them to load 3D models "
+    "like Sculpt 3D, Wavefront .obj, AutoCAD DXF, 3D Studio, and Swivel and images like Mac PICT.\n\n"
     "Keys\n"
     "1-4  Program bus        Q W E R  Preview bus        B / N  background on Program / Preview\n"
     "Ctrl + Q W E R T Y U  Overlay bus (the luminance key, 2.0)        X  key black / white        [ ]  clip level\n"
@@ -1510,7 +1515,7 @@ static LRESULT CALLBACK aboutproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         RECT box = { 10, 10, cr.right - 10, cr.bottom - 10 }; fill(dc, &box, RGB(144, 146, 144));
         RECT hi = { 10, 10, cr.right - 10, 12 }; fill(dc, &hi, RGB(210, 210, 208)); RECT hv = { 10, 10, 12, cr.bottom - 10 }; fill(dc, &hv, RGB(210, 210, 208));
         RECT lo = { 10, cr.bottom - 12, cr.right - 10, cr.bottom - 10 }; fill(dc, &lo, RGB(48, 48, 48)); RECT lv = { cr.right - 12, 10, cr.right - 10, cr.bottom - 10 }; fill(dc, &lv, RGB(48, 48, 48));
-        char text[3000]; about_text(text, sizeof text);
+        char text[4096]; about_text(text, sizeof text);
         RECT t = { 28, 24, cr.right - 28, cr.bottom - 24 }; label(dc, &t, text, RGB(10, 10, 10), g_font, DT_LEFT | DT_WORDBREAK);
         EndPaint(hwnd, &ps); return 0;
     }
@@ -1526,7 +1531,7 @@ static void show_about(HWND owner) {
         g_about = CreateWindowExA(WS_EX_TOOLWINDOW, "NTAbout", "About NT-Toaster", WS_POPUP | WS_CAPTION | WS_SYSMENU, or.left + 420, or.top + 120, 900, 620, owner, NULL, NULL, NULL);
     }
     {   /* the window is as tall as its text (the text changes with the card and the NDI runtime) */
-        char text[3000]; about_text(text, sizeof text);
+        char text[4096]; about_text(text, sizeof text);
         HDC dc = GetDC(owner); HGDIOBJ old = SelectObject(dc, g_font);
         RECT t = { 0, 0, 900 - 56, 0 }; DrawTextA(dc, text, -1, &t, DT_LEFT | DT_WORDBREAK | DT_CALCRECT);
         SelectObject(dc, old); ReleaseDC(owner, dc);
