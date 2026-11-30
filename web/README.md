@@ -15,7 +15,9 @@ canvases, the `<video>` inputs, Web Audio and the fetches.
 Emscripten is taken from `C:\claude\toaster\work\emsdk` (or `--emcc`). `pack.py` keeps scripts already packed.
 
 Run locally: `python -m http.server` in `dist/`, open http://localhost:8000/ (file:// cannot fetch the wasm).
-Deploy: `dist/` as it is to Cloudflare Pages (no file over 25 MB; `_headers` sets the caching). If the clips move to R2,
+Deploy: `npx wrangler deploy` (from `web/`, after `npx wrangler login` once) puts `dist/` on Cloudflare as static assets
+(`wrangler.jsonc`; free plan: no file over 25 MB, `_headers` sets the caching) at https://videotoaster.app/ and www.
+`deploy.sh` copies the same `dist/` to the older copy at terak.net/toaster. If the clips move to R2,
 change the URLs in `media/index.json` and serve them with `Access-Control-Allow-Origin`, or the page cannot read their pixels.
 
 ## Packed recordings

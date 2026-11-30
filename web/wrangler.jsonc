@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The site on Cloudflare (static assets on Workers, free plan): dist/ as it is, with dist/_headers for the caching,
+// at videotoaster.app and www.videotoaster.app.   Deploy from web/:  npx wrangler deploy
+{
+  "name": "videotoaster",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
+  "routes": [
+    { "pattern": "videotoaster.app", "custom_domain": true },
+    { "pattern": "www.videotoaster.app", "custom_domain": true }
+  ],
+  "workers_dev": false
+}
