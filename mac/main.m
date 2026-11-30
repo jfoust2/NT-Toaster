@@ -6,7 +6,17 @@
 #import <AVFoundation/AVFoundation.h>
 #import <Accelerate/Accelerate.h>
 #import <QuartzCore/QuartzCore.h>
+/* The legacy build (build.sh with LEGACY=1: Intel, Mac OS X 10.11 to macOS 13, built with an old Xcode) uses the older
+   equivalents of what came in later systems: a timer for the screen clock, file types by name in the open panel. */
+#if __MAC_OS_X_VERSION_MIN_REQUIRED < 140000
+#define NT_LEGACY 1
+#else
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#endif
+#ifndef MAC_OS_X_VERSION_10_13
+#define NSControlStateValueOn NSOnState
+#define NSControlStateValueOff NSOffState
+#endif
 #include <ctype.h>
 #include "../shell/panel.h"
 
@@ -97,6 +107,7 @@ static rect_t fitRect(int w, int h) {
 @end
 @implementation Input {
     rect_t _fit; uint8_t *_tmp; size_t _tmpSize;
+    BOOL _sized;                    /* the output delivers frames at the fitted size already (the decoder scales) */
 }
 - (void)blank { tc_rgba *p = we_input(self.n); for (size_t i = 0; i < (size_t)PW * PH; i++) p[i] = 0xFF000000u; _fit = (rect_t){ 0, 0, 0, 0 }; }
 - (void)stop {
@@ -104,7 +115,7 @@ static rect_t fitRect(int w, int h) {
     [self.player pause]; self.player = nil; self.output = nil; self.endObserver = nil;
 }
 - (void)showClip:(NSString *)file name:(NSString *)name {
-    [self stop]; [self blank]; self.name = name;
+    [self stop]; [self blank]; self.name = name; _sized = NO;
     NSDictionary *attrs = @{ (id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA) };
     AVPlayerItem *item = [AVPlayerItem playerItemWithURL:[NSURL fileURLWithPath:file]];
     self.output = [[AVPlayerItemVideoOutput alloc] initWithPixelBufferAttributes:attrs];
@@ -135,17 +146,29 @@ static rect_t fitRect(int w, int h) {
     CVPixelBufferLockBaseAddress(pb, kCVPixelBufferLock_ReadOnly);
     int w = (int)CVPixelBufferGetWidth(pb), h = (int)CVPixelBufferGetHeight(pb);
     rect_t r = fitRect(w, h);
-    if (r.x != _fit.x || r.y != _fit.y || r.w != _fit.w || r.h != _fit.h) { [self blank]; _fit = r; }
+    if (_sized && (w != _fit.w || h != _fit.h)) r = _fit;         /* a frame of the old size still on its way */
+    else if (r.x != _fit.x || r.y != _fit.y || r.w != _fit.w || r.h != _fit.h) { [self blank]; _fit = r; }
     size_t need = (size_t)r.w * r.h * 4;
     if (need > _tmpSize) { free(_tmp); _tmp = malloc(need); _tmpSize = need; }
     vImage_Buffer src = { CVPixelBufferGetBaseAddress(pb), (vImagePixelCount)h, (vImagePixelCount)w, CVPixelBufferGetBytesPerRow(pb) };
     vImage_Buffer tmp = { _tmp, (vImagePixelCount)r.h, (vImagePixelCount)r.w, (size_t)r.w * 4 };
     vImage_Buffer dst = { (uint8_t *)(we_input(self.n) + (size_t)r.y * PW + r.x), (vImagePixelCount)r.h, (vImagePixelCount)r.w, PW * 4 };
     static const uint8_t bgra_to_rgba[4] = { 2, 1, 0, 3 };
-    vImageScale_ARGB8888(&src, &tmp, NULL, kvImageHighQualityResampling);
-    vImagePermuteChannels_ARGB8888(&tmp, &dst, bgra_to_rgba, kvImageNoFlags);
+    if (w == r.w && h == r.h) vImagePermuteChannels_ARGB8888(&src, &dst, bgra_to_rgba, kvImageNoFlags);
+    else {
+        vImageScale_ARGB8888(&src, &tmp, NULL, kvImageHighQualityResampling);
+        vImagePermuteChannels_ARGB8888(&tmp, &dst, bgra_to_rgba, kvImageNoFlags);
+    }
     CVPixelBufferUnlockBaseAddress(pb, kCVPixelBufferLock_ReadOnly);
     CVPixelBufferRelease(pb);
+    if (!_sized && (w != r.w || h != r.h)) {   /* from now on the decoder delivers the fitted size: no scaling here */
+        NSDictionary *attrs = @{ (id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA),
+                                 (id)kCVPixelBufferWidthKey: @(r.w), (id)kCVPixelBufferHeightKey: @(r.h) };
+        AVPlayerItemVideoOutput *o = [[AVPlayerItemVideoOutput alloc] initWithPixelBufferAttributes:attrs];
+        AVPlayerItem *item = self.player.currentItem;
+        [item addOutput:o]; [item removeOutput:self.output]; self.output = o;
+    }
+    _sized = YES;
     return YES;
 }
 - (void)dealloc { [self stop]; free(_tmp); }
@@ -170,7 +193,7 @@ static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRe
 @implementation SwitcherView {
     CGImageRef _panel, _program, _preview, _tiles[4];
     BOOL _outputsNew;
-    CADisplayLink *_link;
+    id _link;                       /* CADisplayLink, or in the legacy build an NSTimer */
     double _last, _acc;
     BOOL _dragging; int _pressKind, _pressX, _pressY, _pressKey; BOOL _pressing;
     NSTrackingArea *_track;
@@ -180,22 +203,27 @@ static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRe
 - (BOOL)acceptsFirstMouse:(NSEvent *)e { return YES; }
 
 - (void)start {
+#ifdef NT_LEGACY
+    _link = [NSTimer timerWithTimeInterval:1.0 / 120 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
+    [[NSRunLoop mainRunLoop] addTimer:_link forMode:NSRunLoopCommonModes];
+#else
     _link = [self displayLinkWithTarget:self selector:@selector(tick:)];
     [_link addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
+#endif
 }
-/* One engine field per 1/59.94 s of real time, at most four per screen refresh, as the web page runs it. */
-- (void)tick:(CADisplayLink *)link {
+/* One engine field per 1/59.94 s of real time, as the web page runs it; up to eight in one tick to catch up. */
+- (void)tick:(id)link {
     double now = CACurrentMediaTime();
     if (_last > 0) _acc += now - _last;
     _last = now;
     int n = (int)floor(_acc * FIELD_HZ);
-    if (n > 4) { n = 4; _acc = 0; } else _acc -= n / FIELD_HZ;
+    if (n > 8) { n = 8; _acc = 0; } else _acc -= n / FIELD_HZ;    /* a late tick catches up, a stall is let go */
     BOOL fed = NO;
     for (Input *in in self.inputs) fed |= [in feed];
     if (fed) for (int i = 0; i < 4; i++) replaceImage(&_tiles[i], NULL);
     for (int k = 0; k < n; k++) if (we_field()) _outputsNew = YES;
     if (n) { [self pollNeeds]; [self syncSound]; }
-    if (n || fed || we_panel_dirty()) self.needsDisplay = YES;
+    if (_outputsNew || fed || we_panel_dirty()) self.needsDisplay = YES;   /* a new picture (every other field), not every field */
 }
 /* The recordings the engine asks for, read from dist/scripts. */
 - (void)pollNeeds {
@@ -238,9 +266,17 @@ static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRe
     CGFloat s = self.scale;
     if (we_panel_dirty() || !_panel) replaceImage(&_panel, imageOf(we_panel(), CROP_W, CROP_H));
     if (_outputsNew || !_program) { replaceImage(&_program, imageOf(we_program(), PW, PH)); replaceImage(&_preview, imageOf(we_preview(), PW, PH)); _outputsNew = NO; }
+#ifdef NT_LEGACY
+    CGContextSetInterpolationQuality(c, fabs(s - round(s)) < 0.01 ? kCGInterpolationNone : kCGInterpolationLow);
+#else
     CGContextSetInterpolationQuality(c, fabs(s - round(s)) < 0.01 ? kCGInterpolationNone : kCGInterpolationHigh);
+#endif
     [self drawImage:_panel in:self.panelRect ctx:c];
+#ifdef NT_LEGACY
+    CGContextSetInterpolationQuality(c, kCGInterpolationLow);      /* a 2008 Mac draws in software: the cheap filter */
+#else
     CGContextSetInterpolationQuality(c, kCGInterpolationHigh);
+#endif
     [self drawImage:_preview in:self.previewRect ctx:c];
     [self drawImage:_program in:self.programRect ctx:c];
     NSColor *grey = [NSColor colorWithWhite:0.33 alpha:1], *red = [NSColor colorWithRed:0.86 green:0.16 blue:0.12 alpha:1], *green = [NSColor colorWithRed:0.15 green:0.75 blue:0.25 alpha:1];
@@ -336,7 +372,11 @@ static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRe
 }
 - (void)chooseFile:(NSMenuItem *)it {
     NSOpenPanel *p = [NSOpenPanel openPanel];
+#ifdef NT_LEGACY
+    p.allowedFileTypes = @[ @"public.movie" ];
+#else
     p.allowedContentTypes = @[ UTTypeMovie ];
+#endif
     Input *in = self.inputs[it.tag];
     [p beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
         if (r != NSModalResponseOK) return;
@@ -453,13 +493,19 @@ static NSMutableArray *g_actions;
     self.window.contentView = v; self.view = v;
     [self.window center]; [self.window setFrameAutosaveName:@"NT-Toaster"];
     if (g_actions.count) { self.window.alphaValue = 0; self.window.ignoresMouseEvents = YES; [self.window orderFront:nil]; [self runActions]; }
-    else { [self.window makeKeyAndOrderFront:nil]; [self.window makeFirstResponder:v]; [NSApp activate]; }
+    else { [self.window makeKeyAndOrderFront:nil]; [self.window makeFirstResponder:v];
+#ifdef NT_LEGACY
+        [NSApp activateIgnoringOtherApps:YES];
+#else
+        [NSApp activate];
+#endif
+    }
     [v start];
 }
 - (void)runActions {
     for (NSArray *a in g_actions) {
         double at = [a[0] doubleValue]; NSString *act = a[1];
-        [NSTimer scheduledTimerWithTimeInterval:at repeats:NO block:^(NSTimer *t) { [self act:act]; }];
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(at * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self act:act]; });
     }
 }
 - (void)act:(NSString *)act {
