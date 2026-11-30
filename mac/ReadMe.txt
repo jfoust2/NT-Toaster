@@ -20,10 +20,17 @@ USE
 - Right-click an input picture to show a different clip, a framestore, a camera, or any movie or
   picture file of yours; or drop a movie or picture file on it. The inputs are remembered for next time.
 - Right-click DV1 or DV2 on the panel to load a different framestore picture.
-- Right-click the F tab for the hidden page G: the NewTek 40th anniversary party wipes.
+- Right-click the F for the hidden page G: the NewTek 40th anniversary party wipes.
 
 Keys: 1-6 Program source, Q W E R T Y Preview source, Return TAKE, Space AUTO, S M F effect
 speed, Z FREEZE, Page Up / Page Down for the effect pages, A sound on/off (also View > Sound).
 
-NT-Toaster is free software under the GNU GPL version 3 (COPYING.txt). The Switcher art and
-effects are NewTek's, used with permission.
+NT-Toaster is free software under the GNU GPL version 3 (COPYING.txt). 
+
+Thank you: To NewTek and Tim Jenison. The Video Toaster, its Switcher screens and its effects 
+are NewTek's, shown with permission. To the Copperline and WinUAE projects, and to 
+Milwaukee's [So Zuppy](https://sozuppy.com/) for the "Stoplight Apocalypse" clip.
+
+NT-Toaster was made by John Foust and his friend Claude. In 1990, his company [Syndesis](https://www.threedee.com/) made the InterChange technology that formed the "TIO" subsystem in the 
+original Toaster and Lightwave that allowed them to load 3D models like Sculpt 3D, 
+Wavefront .obj, AutoCAD DXF, 3D Studio, and Swivel and images like Mac PICT.

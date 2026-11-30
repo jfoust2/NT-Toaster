@@ -303,15 +303,14 @@ static NSString *const HELP[][2] = {
     { @"Program and Preview (right)", @"The card's two outputs. The line under the panel names what is on each and which effect is running. "
            @"Sound follows Program and cross-fades through a transition; only movie files bring sound. A, or View ▸ Sound, turns it "
            @"off and on." },
-    { @"Keys", @"1–4  Program bus     5 6  DV1 DV2 on Program     B  background on Program "     /*  : a line break inside the paragraph */
-           @"Q W E R  Preview bus     T Y  DV1 DV2 on Preview     N  background on Preview "
-           @"Return  TAKE     Space  AUTO (again: take a holding effect off)     S M F  speed     Z  FREEZE "
-           @"Page Up / Page Down (fn ↑ / fn ↓)  effect page     Control–Page Down  page G "
+    { @"Keys", @"1–4  Program bus     5 6  DV1 DV2 on Program     B  background on Program\u2028"     /* \u2028: a line break inside the paragraph */
+           @"Q W E R  Preview bus     T Y  DV1 DV2 on Preview     N  background on Preview\u2028"
+           @"Return  TAKE     Space  AUTO (again: take a holding effect off)     S M F  speed     Z  FREEZE\u2028"
+           @"Page Up / Page Down (fn ↑ / fn ↓)  effect page     Control–Page Down  page G\u2028"
            @"A  sound     F1  this help     ⌃⌘F  full screen" },
-    { @"Credits", @"The Video Toaster, its Switcher and its effects: NewTek, 1990–1995 (Tim Jenison, Brad Carvey, Allen Hastings, "
-           @"Stuart Ferguson, Kiki Stockhammer and the rest of the Topeka crew); the Switcher screens and effects are NewTek's, shown "
+    { @"Credits", @"The Video Toaster, its Switcher and its effects: NewTek, shown "
            @"with permission. The Copperline Amiga emulator and its Toaster card emulation: the Video-toaster-flyer project. "
-           @"NT-Toaster and libtoastercard: John Foust with Claude, 2026. NT-Toaster is free software under the GNU GPL, version 3 "
+           @"NT-Toaster and libtoastercard: John Foust of threedee.com with Claude, 2026. NT-Toaster is free software under the GNU GPL, version 3 "
            @"or later: https://github.com/jfoust2/NT-Toaster" },
 };
 static NSPanel *g_help;
