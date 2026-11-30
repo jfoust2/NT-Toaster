@@ -165,6 +165,14 @@ static int is_image(const char *p) {
     return !_stricmp(e, ".png") || !_stricmp(e, ".jpg") || !_stricmp(e, ".jpeg") || !_stricmp(e, ".bmp") || !_stricmp(e, ".ppm") || !_stricmp(e, ".tif") || !_stricmp(e, ".gif");
 }
 
+/* A file a folder source plays: not a subfolder, not hidden or system (Thumbs.db, desktop.ini), and not a note or a
+   shortcut (the release's "put video files or pictures here.txt"). */
+static int is_playable(const WIN32_FIND_DATAA *fd) {
+    if (fd->dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM)) return 0;
+    const char *e = strrchr(fd->cFileName, '.');
+    return !e || (_stricmp(e, ".txt") && _stricmp(e, ".md") && _stricmp(e, ".ini") && _stricmp(e, ".db") && _stricmp(e, ".url") && _stricmp(e, ".lnk"));
+}
+
 static int source_kind(const char *s) {
     if (!s[0]) return SRC_NONE;
     if (!_strnicmp(s, "dshow:", 6)) return SRC_DSHOW;
@@ -311,7 +319,7 @@ static DWORD WINAPI input_thread(LPVOID arg) {
             _snprintf(pat, sizeof pat, "%s\\*", src);
             HANDLE h = FindFirstFileA(pat, &fd);
             if (h != INVALID_HANDLE_VALUE) {
-                do { if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && count < 256) _snprintf(names[count++], MAX_PATH, "%s\\%s", src, fd.cFileName); } while (FindNextFileA(h, &fd));
+                do { if (is_playable(&fd) && count < 256) _snprintf(names[count++], MAX_PATH, "%s\\%s", src, fd.cFileName); } while (FindNextFileA(h, &fd));
                 FindClose(h);
             }
             if (!count) { free(names); Sleep(500); continue; }
@@ -1800,7 +1808,7 @@ static void first_file_in(const char *dir, char *out) {
     _snprintf(pat, sizeof pat, "%s\\*", dir);
     HANDLE h = FindFirstFileA(pat, &fd);
     if (h == INVALID_HANDLE_VALUE) return;
-    do { if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) { strcpy(out, dir); break; } } while (FindNextFileA(h, &fd));   /* use the folder itself as the source */
+    do { if (is_playable(&fd)) { strcpy(out, dir); break; } } while (FindNextFileA(h, &fd));   /* use the folder itself as the source */
     FindClose(h);
 }
 
