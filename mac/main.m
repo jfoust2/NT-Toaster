@@ -288,6 +288,7 @@ static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRe
 @property (strong) NSArray<Input *> *inputs;
 @property (strong) NSArray *clips, *framestores;
 @property BOOL soundOn;
+- (void)use:(NSDictionary *)s on:(int)t;
 @end
 @implementation SwitcherView {
     CGImageRef _panel, _program, _preview, _tiles[4];
@@ -619,7 +620,9 @@ static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRe
 /* ------------------------------------------------------------------ start-up */
 /* The test hook: --at SECS ACTION ... runs actions at those times after start, invisibly (the window is transparent and
    takes no clicks). ACTION is cell:N (select the Nth effect), auto, take, prev:N, main:N, speed:S|M|F, freeze,
-   tbar:0.5 (the bar dragged there and held), tbarup, snap:PATH (the window rendered to a PNG) or quit. */
+   tbar:0.5 (the bar dragged there and held), tbarup, in:N:PATH (a movie or picture file on input N, as if dropped there),
+   cams (prints the cameras, opens none), snap:PATH (the window rendered to a PNG) or quit. A test run starts from the
+   demo clips and remembers nothing, unless --remember is given too. */
 static NSMutableArray *g_actions;
 @interface App : NSObject <NSApplicationDelegate, NSWindowDelegate>
 @property (strong) NSWindow *window;
@@ -725,6 +728,11 @@ static NSMutableArray *g_actions;
         [[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:arg atomically:YES];
         printf("snap %s  fields %d frames %d  %s\n", arg.UTF8String, we_get(WG_FIELDS), we_get(WG_FRAMES), we_status()); fflush(stdout);
     }
+    else if ([verb isEqual:@"in"]) {
+        NSRange c2 = [arg rangeOfString:@":"];
+        if (c2.location != NSNotFound) [self.view use:@{ @"kind": @"file", @"path": [arg substringFromIndex:c2.location + 1] } on:[arg substringToIndex:c2.location].intValue - 1];
+    }
+    else if ([verb isEqual:@"cams"]) { for (AVCaptureDevice *d in cameras()) printf("camera: %s  (%s)\n", d.localizedName.UTF8String, d.uniqueID.UTF8String); fflush(stdout); }
     else if ([verb isEqual:@"quit"]) [NSApp terminate:nil];
     [self.view changed];
 }
@@ -758,9 +766,11 @@ int main(int argc, const char **argv) {
         const char *env = getenv("NT_TOASTER_DIST");
         g_dist = env ? @(env) : [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"dist"];
         g_actions = [NSMutableArray array];
+        BOOL remember = NO;
         for (int i = 1; i < argc; i++)
             if (!strcmp(argv[i], "--at") && i + 2 < argc) { [g_actions addObject:@[ @(atof(argv[i + 1])), @(argv[i + 2]) ]]; i += 2; }
-        g_testing = g_actions.count > 0;
+            else if (!strcmp(argv[i], "--remember")) remember = YES;
+        g_testing = g_actions.count > 0 && !remember;
         NSApplication *app = NSApplication.sharedApplication;
         app.activationPolicy = NSApplicationActivationPolicyRegular;
         buildMenus();
