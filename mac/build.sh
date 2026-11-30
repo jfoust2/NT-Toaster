@@ -11,7 +11,7 @@ mkdir -p "$obj" "$app/Contents/MacOS" "$app/Contents/Resources"
 L=$root/libtoastercard
 CFLAGS="-O2 -ffp-contract=off -Wall -Wno-unused-function -mmacosx-version-min=14.0"
 for c in $L/tc_card.c $L/tc_composite.c $L/tc_dve.c $L/tc_framestore.c $L/tc_fsfile.c $L/tc_fx.c $L/tc_lines.c $L/tc_regs.c \
-         $root/shell/panel.c $root/web/engine/web_engine.c $root/web/engine/lzma/LzmaDec.c; do
+         $root/shell/panel.c $root/web/engine/web_engine.c $root/libtoastercard/lzma/LzmaDec.c; do
     clang -std=c11 $CFLAGS -c "$c" -o "$obj/$(basename "${c%.c}").o"
 done
 clang -fobjc-arc $CFLAGS -c "$here/main.m" -o "$obj/main.o"

@@ -4,6 +4,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef TC_LZMA
+#include "lzma/LzmaDec.h"                                 /* the LZMA SDK decoder (public domain), for packed scripts */
+#endif
 
 /* ------------------------------------------------------------------ a small inflate (RFC 1950/1951) */
 
@@ -221,9 +224,38 @@ static int index_body(tc_fx *fx, int fill) {
     return (int)n;
 }
 
+#ifdef TC_LZMA
+/* A packed script (.fxz, and the web version's .lzma): u32 LE raw length | an .lzma stream (5 property bytes, 8 size
+   bytes, the data) of the whole script with its body stored raw (bit 7 of the generation byte). NULL if it is not one. */
+static void *lz_alloc(ISzAllocPtr p, size_t size) { (void)p; return malloc(size); }
+static void lz_free(ISzAllocPtr p, void *a) { (void)p; free(a); }
+static const ISzAlloc g_lzalloc = { lz_alloc, lz_free };
+static uint8_t *unpack_lzma(const uint8_t *data, size_t len, size_t *outlen) {
+    if (len < 4 + LZMA_PROPS_SIZE + 8 || data[4] >= 9 * 5 * 5) return NULL;    /* the first property byte is lc + lp*9 + pb*45 */
+    size_t raw = (size_t)data[0] | ((size_t)data[1] << 8) | ((size_t)data[2] << 16) | ((size_t)data[3] << 24);
+    if (raw < 10 || raw > ((size_t)1 << 30)) return NULL;
+    uint8_t *out = (uint8_t *)malloc(raw);
+    if (!out) return NULL;
+    SizeT dst = raw, src = len - 4 - LZMA_PROPS_SIZE - 8; ELzmaStatus st;
+    SRes r = LzmaDecode(out, &dst, data + 4 + LZMA_PROPS_SIZE + 8, &src, data + 4, LZMA_PROPS_SIZE, LZMA_FINISH_ANY, &st, &g_lzalloc);
+    if (r != SZ_OK || dst != raw || (memcmp(out, "FXS2", 4) && memcmp(out, "FXS3", 4))) { free(out); return NULL; }
+    *outlen = dst;
+    return out;
+}
+#endif
+
 tc_fx *tc_fx_load_mem(const uint8_t *data, size_t len) {
     if (len < 10) return NULL;
     int version = !memcmp(data, "FXS2", 4) ? 2 : !memcmp(data, "FXS3", 4) ? 3 : 0;
+#ifdef TC_LZMA
+    if (!version) {                                         /* a packed script: unpack it and load what is inside */
+        size_t n; uint8_t *u = unpack_lzma(data, len, &n);
+        if (!u) return NULL;
+        tc_fx *fx = tc_fx_load_mem(u, n);
+        free(u);
+        return fx;
+    }
+#endif
     if (!version) return NULL;
     tc_fx *fx = (tc_fx *)calloc(1, sizeof *fx);
     if (!fx) return NULL;

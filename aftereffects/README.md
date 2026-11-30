@@ -57,6 +57,6 @@ Clean frames at 752 x 480; `host_test.cpp` is a stand-in host that loads the .ae
 
 - `tw_core.c/.h`: the pack, the shared recordings cache, Authentic and Clean renders, the classifier. No After Effects.
 - `NTToasterWipes.cpp`, `NTToasterWipesPiPL.r`: the After Effects effect.
-- Uses `libtoastercard` and the LZMA decoder in `web/engine/lzma` (public domain, from the LZMA SDK).
+- Uses `libtoastercard` and the LZMA decoder in `libtoastercard/lzma` (public domain, from the LZMA SDK).
 
 The After Effects SDK is Adobe's and is not included; the plug-in is built against its headers.

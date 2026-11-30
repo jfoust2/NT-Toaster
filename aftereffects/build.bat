@@ -21,7 +21,7 @@ rem the recordings
 rc /nologo /fo build\obj\data.res build\obj\data.rc || exit /b 1
 
 set LIB_TC=..\libtoastercard\tc_composite.c ..\libtoastercard\tc_regs.c ..\libtoastercard\tc_framestore.c ..\libtoastercard\tc_lines.c ..\libtoastercard\tc_dve.c ..\libtoastercard\tc_card.c ..\libtoastercard\tc_fx.c
-cl /nologo /c /O2 /fp:strict /MD /D_CRT_SECURE_NO_WARNINGS /Fobuild\obj\ tw_core.c ..\web\engine\lzma\LzmaDec.c %LIB_TC% || exit /b 1
+cl /nologo /c /O2 /fp:strict /MD /D_CRT_SECURE_NO_WARNINGS /Fobuild\obj\ tw_core.c ..\libtoastercard\lzma\LzmaDec.c %LIB_TC% || exit /b 1
 cl /nologo /c /O2 /MD /EHsc /std:c++17 /DMSWindows /DWIN32 /D_WINDOWS /DWIN_ENV /D_CRT_SECURE_NO_WARNINGS %INC% /Fobuild\obj\ NTToasterWipes.cpp || exit /b 1
 link /nologo /DLL /OUT:"build\NT-Toaster Wipes.aex" build\obj\NTToasterWipes.obj build\obj\tw_core.obj build\obj\LzmaDec.obj build\obj\tc_*.obj build\obj\pipl.res build\obj\data.res user32.lib kernel32.lib || exit /b 1
 echo AEX OK

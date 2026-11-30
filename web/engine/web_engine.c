@@ -23,7 +23,7 @@
 #include "../../libtoastercard/tc_fx.h"
 #include "../../libtoastercard/tc_fsfile.h"
 #include "../../shell/panel.h"
-#include "lzma/LzmaDec.h"
+#include "../../libtoastercard/lzma/LzmaDec.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>

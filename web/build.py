@@ -25,7 +25,7 @@ def find_emcc(arg):
 SOURCES = [
     'libtoastercard/tc_card.c', 'libtoastercard/tc_composite.c', 'libtoastercard/tc_dve.c', 'libtoastercard/tc_framestore.c',
     'libtoastercard/tc_fsfile.c', 'libtoastercard/tc_fx.c', 'libtoastercard/tc_lines.c', 'libtoastercard/tc_regs.c',
-    'shell/panel.c', 'web/engine/web_engine.c', 'web/engine/lzma/LzmaDec.c',
+    'shell/panel.c', 'web/engine/web_engine.c', 'libtoastercard/lzma/LzmaDec.c',
 ]
 EXPORTS = ['_malloc', '_free']
 

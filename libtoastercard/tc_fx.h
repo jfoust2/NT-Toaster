@@ -22,6 +22,10 @@
  *
  * Bit 7 of the generation byte set: the body follows as it is, not as a zlib stream (a container that compresses
  * the whole file better, as the web version's LZMA-packed scripts do, keeps the body raw inside).
+ *
+ * Packed (.fxz on Windows, .lzma on the web): u32 LE raw length | an .lzma stream (LZMA-alone: 5 property bytes, 8 size
+ * bytes, the data) of a whole FXS2/FXS3 file with its body raw, about five times smaller than the zlib bodies.
+ * tc_fx_load_mem/_file read it when libtoastercard is built with TC_LZMA (and lzma/LzmaDec.c compiled in).
  */
 #ifndef TC_FX_H
 #define TC_FX_H

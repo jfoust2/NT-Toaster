@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-#include "../web/engine/lzma/LzmaDec.h"
+#include "../libtoastercard/lzma/LzmaDec.h"
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>

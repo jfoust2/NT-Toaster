@@ -629,14 +629,24 @@ static int load_grid(const char *path) {
     return g_ncells;
 }
 
+/* A recording: CELL_name.SPEED.fxs as recorded, or .fxz, the same packed with LZMA (a release's, five times smaller). */
 static int find_script(const char *cell, char speed, char *out) {
     char pat[MAX_PATH]; WIN32_FIND_DATAA fd;
-    _snprintf(pat, sizeof pat, "%s\\%s_*.%c.fxs", g_scripts, cell, speed);
-    HANDLE h = FindFirstFileA(pat, &fd);
-    if (h == INVALID_HANDLE_VALUE) return 0;
-    if (out) _snprintf(out, MAX_PATH, "%s\\%s", g_scripts, fd.cFileName);
-    FindClose(h);
-    return 1;
+    for (int k = 0; k < 2; k++) {
+        _snprintf(pat, sizeof pat, "%s\\%s_*.%c.%s", g_scripts, cell, speed, k ? "fxz" : "fxs");
+        HANDLE h = FindFirstFileA(pat, &fd);
+        if (h == INVALID_HANDLE_VALUE) continue;
+        if (out) _snprintf(out, MAX_PATH, "%s\\%s", g_scripts, fd.cFileName);
+        FindClose(h);
+        return 1;
+    }
+    return 0;
+}
+/* The 4000 card's recorded bus-change fields, _cut.fxs or _cut.fxz. */
+static tc_fx *load_cut(void) {
+    char p[MAX_PATH]; tc_fx *fx;
+    _snprintf(p, sizeof p, "%s\\_cut.fxs", g_scripts); if ((fx = tc_fx_load_file(p)) != NULL) return fx;
+    _snprintf(p, sizeof p, "%s\\_cut.fxz", g_scripts); return tc_fx_load_file(p);
 }
 
 /* Captured effects, and how many effects the grid has (cells without an effect file, the spare cells of page G, do not count). */
@@ -928,7 +938,7 @@ static void set_card(int gen) {
     int cells = asset_path(g_gen ? "grid31.dat" : "grid20.dat", path) ? load_grid(path) : 0;
     if (!cells) g_ncells = 0;
     scan_scripts();
-    if (g_gen) { _snprintf(path, sizeof path, "%s\\_cut.fxs", g_scripts); g_cut = tc_fx_load_file(path); }
+    if (g_gen) g_cut = load_cut();
     request_cut();
     int total, have = effects_count(&total);
     if (!cells) status("%s: no grid file (%s) yet", g_gen ? "Toaster 4000 card" : "Original card", g_gen ? "grid31.dat" : "grid20.dat");
@@ -2325,7 +2335,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
         }
         if ((t - last_scan > 10 || t < last_scan) && !busy()) {   /* effects captured while we run light up by themselves */
             last_scan = t; scan_scripts();
-            if (g_gen && !g_cut) { char cp[MAX_PATH]; _snprintf(cp, sizeof cp, "%s\\_cut.fxs", g_scripts); g_cut = tc_fx_load_file(cp); if (g_cut) request_cut(); }
+            if (g_gen && !g_cut) { g_cut = load_cut(); if (g_cut) request_cut(); }
         }
         int painted = 0, guard = 0;
         while (t >= next && guard++ < 4) { if (engine_field()) painted = 1; next += period; }
