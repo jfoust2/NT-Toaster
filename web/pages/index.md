@@ -24,21 +24,24 @@ was recorded field by field from the original Toaster 2.0 software running on an
 those recordings through a model of the card's mixer, framestore and digital video effects. The Switcher screen is
 the Toaster 2.0 screen, pixel for pixel.
 
-Click an effect, then AUTO, or drag the T-bar. Choose any of the four inputs for Preview and Program, load
-framestores into DV1 and DV2, and freeze a frame. Page G holds new wipes made for NewTek's 40th anniversary.
+Do you remember how to use the Toaster? Click an effect crouton above, then click AUTO or drag the T-bar. 
+The Program output shows the transition to the Preview signal. Choose any of the four inputs for Preview and Program.
+Banks of effects are "A" to "F".
+
+Bank "G" holds new wipes made for NewTek's 40th anniversary. Click and hold on "F" to get to "G".
 
 ## Ways to run it
 
 - **In your browser**, on a computer, an iPad or a phone held sideways: [the Switcher](switcher/). Use your camera,
   your own videos and pictures, or the clips that come with it.
-- **On a Mac** (Apple Silicon or Intel, macOS 14 or later): a signed app with the clips and framestores built in.
-- **On Windows**: live cameras and capture cards on the inputs, the Toaster 2.0 and 3.1 effect sets, NDI output and
-  remote control with the Toaster's own ARexx commands.
+- **On Windows**: A desktop app. You can use video files as inputs, or live cameras or capture cards or streaming, with any of the Toaster 2.0 and 3.1 effect sets. For outputs
+  you can record to MP4 or send to streaming like NDI. 
+- **On a Mac** (Apple Silicon or Intel, macOS 14 or later): a signed desktop app, like the Windows app.
 - **In OBS Studio**: a Video Toaster source that switches between your other OBS sources, with the Switcher as a dock.
 - **In After Effects** (coming soon): NT-Toaster Wipes, the Toaster 2.0 transitions and the party wipes as an effect
   between two layers, keyframed or at the Switcher's own pace.
 - **The real thing in an emulator**: the original Toaster software running on an emulated Amiga with an emulated
-  Toaster card, in Copperline and WinUAE. You need your own Amiga Kickstart ROM and Workbench.
+  Toaster card, in Copperline and WinUAE. You need your own Amiga Kickstart ROM, Workbench and the [Toaster software](https://www.discreetfx.com/openvideotoaster.html) 
 
 See [Downloads](download/).
 
@@ -50,7 +53,9 @@ and [Video-Toaster-Copperline](https://github.com/jfoust2/Video-Toaster-Copperli
 
 ## Thank you
 
-To NewTek and Tim Jenison: the Video Toaster, its Switcher screens and its effects are NewTek's, shown with
-permission. To the Copperline and WinUAE projects, and to So Zuppy for the Stoplight clip.
+To NewTek and Tim Jenison. The Video Toaster, its Switcher screens and its effects are NewTek's, shown with
+permission. To the Copperline and WinUAE projects, and to Milwaukee's [So Zuppy](https://sozuppy.com/) for the "Stoplight Apocalypse" clip.
 
-NT-Toaster is by John Foust.
+NT-Toaster was made by John Foust and his friend Claude. In 1990, his company [Syndesis](https://www.threedee.com/) made the InterChange technology 
+that formed the "TIO" subsystem in the original Toaster and Lightwave that allowed them to load 3D models and images 
+like Scuplt 3D, Wavefront .obj, AutoCAD DXF, 3D Studio, Swivel and Mac PICT.
