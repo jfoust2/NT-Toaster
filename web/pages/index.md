@@ -12,7 +12,7 @@ digital video effects, as a program you can run today, in your browser, on a Mac
 
 ## What was the Video Toaster?
 
-In 1990 NewTek shipped the Video Toaster, a card for the Commodore Amiga that turned it into a television studio:
+In 1990 NewTek shipped the [Video Toaster](https://en.wikipedia.org/wiki/Video_Toaster), a card for the Commodore Amiga that turned it into a television studio:
 a four-input switcher with real-time digital video effects, a framestore, a character generator, paint and
 LightWave 3D. It put effects that had needed a broadcast truck on a desk, and a generation of video makers learned
 on it.
@@ -35,6 +35,8 @@ framestores into DV1 and DV2, and freeze a frame. Page G holds new wipes made fo
 - **On Windows**: live cameras and capture cards on the inputs, the Toaster 2.0 and 3.1 effect sets, NDI output and
   remote control with the Toaster's own ARexx commands.
 - **In OBS Studio**: a Video Toaster source that switches between your other OBS sources, with the Switcher as a dock.
+- **In After Effects** (coming soon): NT-Toaster Wipes, the Toaster 2.0 transitions and the party wipes as an effect
+  between two layers, keyframed or at the Switcher's own pace.
 - **The real thing in an emulator**: the original Toaster software running on an emulated Amiga with an emulated
   Toaster card, in Copperline and WinUAE. You need your own Amiga Kickstart ROM and Workbench.
 

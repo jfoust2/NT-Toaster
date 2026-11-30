@@ -28,6 +28,13 @@ too. The read-me inside says where each part goes.
 
 <p><a class="button" href="https://github.com/jfoust2/obs-nt-toaster/releases/latest">OBS plug-in (.zip)</a></p>
 
+## NT-Toaster Wipes for After Effects (coming soon)
+
+An After Effects effect for 64-bit Windows with all 192 Toaster 2.0 transitions and the party wipes of page G, at slow,
+medium and fast. Apply it between two layers and keyframe the transition, or let it run at the Switcher's own pace.
+*Authentic* mode gives the card's own NTSC picture; *Clean* applies the effect to your layers at their full
+resolution. Everything is in one file. It will be here once it has been tried in After Effects.
+
 ## The original Toaster software in an emulator
 
 [Video-Toaster-Copperline](https://github.com/jfoust2/Video-Toaster-Copperline) is an Amiga emulator with an emulated
