@@ -4,3 +4,4 @@ test/out/
 test/pictures/
 deploy.sh
 .wrangler/
+public/
