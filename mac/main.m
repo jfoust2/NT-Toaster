@@ -284,6 +284,66 @@ static CGImageRef imageOf(const void *px, int w, int h) {
 }
 static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRelease(*slot); *slot = im; }
 
+/* ---- the help: what the controls do, the keys, the credits. Help ▸ NT-Toaster Help (⌘?), F1, or the PROJECT button, the
+   disk with the "?" on the Switcher, as on the web page. Each entry is a heading and its paragraph. */
+static NSString *const HELP[][2] = {
+    { @"", @"A software Video Toaster: the NewTek card of 1990 as a C model, driven by the effects of the real Toaster 2.0 Switcher, "
+           @"running on your own video. Every effect is a recording of what the Switcher sent to the card, captured field by field "
+           @"from the Switcher running in an Amiga emulator, and played back through libtoastercard. The panel is the Switcher's own "
+           @"screen, pixel for pixel." },
+    { @"Inputs 1–4 (left)", @"Click a tile to put it on Preview; click it again to TAKE it to Program. Right-click (or Control-click) a tile to "
+           @"choose what it shows: a demo clip, a Toaster framestore, a camera, or a movie or picture file of your own. You can also "
+           @"drop a movie or picture file on a tile. Each input remembers what it showed and shows it again next time." },
+    { @"The Switcher (middle)", @"Click a crouton to pick an effect (its own speed comes with it); click it again, or AUTO, to run it from Preview "
+           @"to Program. TAKE cuts. S M F is the speed. Drag the T-bar to run the effect by hand: let go at the bottom to finish it, "
+           @"at the top to cancel. FREEZE grabs Program into DV1. Right-click DV1 or DV2 to load a framestore into that bank. The "
+           @"PROGRAM and PREVIEW rows choose the inputs, DV1 and DV2 (the framestores) and BKG (the background matte). Tabs A–F are "
+           @"the effect pages; right-click F for page G, the wipes made for NewTek's 40th. The buttons for the Toaster's other "
+           @"programs (ToasterPaint, ChromaFX, CG, 3D) do nothing here; PROJECT opens this help." },
+    { @"Program and Preview (right)", @"The card's two outputs. The line under the panel names what is on each and which effect is running. "
+           @"Sound follows Program and cross-fades through a transition; only movie files bring sound. A, or View ▸ Sound, turns it "
+           @"off and on." },
+    { @"Keys", @"1–4  Program bus     5 6  DV1 DV2 on Program     B  background on Program "     /*  : a line break inside the paragraph */
+           @"Q W E R  Preview bus     T Y  DV1 DV2 on Preview     N  background on Preview "
+           @"Return  TAKE     Space  AUTO (again: take a holding effect off)     S M F  speed     Z  FREEZE "
+           @"Page Up / Page Down (fn ↑ / fn ↓)  effect page     Control–Page Down  page G "
+           @"A  sound     F1  this help     ⌃⌘F  full screen" },
+    { @"Credits", @"The Video Toaster, its Switcher and its effects: NewTek, 1990–1995 (Tim Jenison, Brad Carvey, Allen Hastings, "
+           @"Stuart Ferguson, Kiki Stockhammer and the rest of the Topeka crew); the Switcher screens and effects are NewTek's, shown "
+           @"with permission. The Copperline Amiga emulator and its Toaster card emulation: the Video-toaster-flyer project. "
+           @"NT-Toaster and libtoastercard: John Foust with Claude, 2026. NT-Toaster is free software under the GNU GPL, version 3 "
+           @"or later: https://github.com/jfoust2/NT-Toaster" },
+};
+static NSPanel *g_help;
+static void showHelp(void) {
+    if (!g_help) {
+        g_help = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 640, 560) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable
+                                              backing:NSBackingStoreBuffered defer:NO];
+        g_help.title = @"NT-Toaster Help"; g_help.releasedWhenClosed = NO; g_help.hidesOnDeactivate = NO;
+        g_help.minSize = NSMakeSize(360, 240); [g_help setFrameAutosaveName:@"NT-Toaster Help"];
+        NSScrollView *sv = [[NSScrollView alloc] initWithFrame:[g_help.contentView bounds]];
+        sv.hasVerticalScroller = YES; sv.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable; sv.borderType = NSNoBorder;
+        NSTextView *tv = [[NSTextView alloc] initWithFrame:sv.bounds];
+        tv.editable = NO; tv.selectable = YES; tv.textContainerInset = NSMakeSize(16, 14);
+        tv.autoresizingMask = NSViewWidthSizable; tv.textContainer.widthTracksTextView = YES;
+        NSMutableParagraphStyle *ps = [NSMutableParagraphStyle new]; ps.paragraphSpacing = 10; ps.lineSpacing = 2;
+        NSDictionary *body = @{ NSFontAttributeName: [NSFont systemFontOfSize:13], NSForegroundColorAttributeName: NSColor.textColor, NSParagraphStyleAttributeName: ps };
+        NSDictionary *head = @{ NSFontAttributeName: [NSFont boldSystemFontOfSize:13], NSForegroundColorAttributeName: NSColor.textColor };
+        NSString *ver = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+        NSMutableAttributedString *s = [[NSMutableAttributedString alloc] initWithString:ver ? [NSString stringWithFormat:@"NT-Toaster %@\n", ver] : @"NT-Toaster\n"
+            attributes:@{ NSFontAttributeName: [NSFont boldSystemFontOfSize:17], NSForegroundColorAttributeName: NSColor.textColor }];
+        for (size_t i = 0; i < sizeof HELP / sizeof HELP[0]; i++) {
+            if (HELP[i][0].length) [s appendAttributedString:[[NSAttributedString alloc] initWithString:[HELP[i][0] stringByAppendingString:@"\n"] attributes:head]];
+            [s appendAttributedString:[[NSAttributedString alloc] initWithString:[HELP[i][1] stringByAppendingString:@"\n"] attributes:body]];
+        }
+        [tv.textStorage setAttributedString:s];
+        tv.automaticLinkDetectionEnabled = YES; [tv checkTextInDocument:nil];     /* the GitHub address becomes a link */
+        sv.documentView = tv; g_help.contentView = sv;
+        if (!g_help.frameAutosaveName.length || NSEqualPoints(g_help.frame.origin, NSZeroPoint)) [g_help center];
+    }
+    [g_help makeKeyAndOrderFront:nil];
+}
+
 @interface SwitcherView : NSView
 @property (strong) NSArray<Input *> *inputs;
 @property (strong) NSArray *clips, *framestores;
@@ -445,6 +505,7 @@ static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRe
     if (_dragging) { _dragging = NO; we_tbar_up(); [self changed]; return; }
     if (!_pressing) return;
     _pressing = NO;
+    if (_pressKind == PH_DEAD) { showHelp(); return; }       /* PROJECT, the disk with the "?" (we_hit gives no other dead button) */
     we_tap(_pressX, _pressY); [self changed];
 }
 - (void)rightMouseDown:(NSEvent *)e {
@@ -610,6 +671,7 @@ static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRe
     else if (k == NSPageUpFunctionKey) we_set_page(we_get(WG_PAGE) - 1);
     else if (k == NSPageDownFunctionKey) we_set_page(ctrl ? 6 : we_get(WG_PAGE) + 1);
     else if (k == 'a' || k == 'A') self.soundOn = !self.soundOn;
+    else if (k == NSF1FunctionKey) { showHelp(); return; }
     else { [super keyDown:e]; return; }
     [self changed];
 }
@@ -621,7 +683,7 @@ static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRe
 /* The test hook: --at SECS ACTION ... runs actions at those times after start, invisibly (the window is transparent and
    takes no clicks). ACTION is cell:N (select the Nth effect), auto, take, prev:N, main:N, speed:S|M|F, freeze,
    tbar:0.5 (the bar dragged there and held), tbarup, in:N:PATH (a movie or picture file on input N, as if dropped there),
-   cams (prints the cameras, opens none), snap:PATH (the window rendered to a PNG) or quit. A test run starts from the
+   cams (prints the cameras, opens none), help:PATH (finds the PROJECT button, opens the help and renders it to a PNG), snap:PATH (the window rendered to a PNG) or quit. A test run starts from the
    demo clips and remembers nothing, unless --remember is given too. */
 static NSMutableArray *g_actions;
 @interface App : NSObject <NSApplicationDelegate, NSWindowDelegate>
@@ -630,6 +692,7 @@ static NSMutableArray *g_actions;
 @end
 @implementation App
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)a { return YES; }
+- (IBAction)showHelp:(id)sender { showHelp(); }
 - (void)fail:(NSString *)why {
     NSAlert *a = [NSAlert new]; a.messageText = @"NT-Toaster cannot start"; a.informativeText = why; [a runModal];
     [NSApp terminate:nil];
@@ -732,6 +795,15 @@ static NSMutableArray *g_actions;
         NSRange c2 = [arg rangeOfString:@":"];
         if (c2.location != NSNotFound) [self.view use:@{ @"kind": @"file", @"path": [arg substringFromIndex:c2.location + 1] } on:[arg substringToIndex:c2.location].intValue - 1];
     }
+    else if ([verb isEqual:@"help"]) {     /* the help as the PROJECT button opens it, rendered to a PNG */
+        int x = -1, y = -1;
+        for (int yy = 0; yy < PANEL_H && x < 0; yy++) for (int xx = 0; xx < PANEL_W; xx++) if (we_hit(xx, yy) == PH_DEAD) { x = xx; y = yy; break; }
+        printf("PROJECT at %d,%d\n", x, y); fflush(stdout);
+        if (x >= 0) { showHelp(); g_help.alphaValue = 0; g_help.ignoresMouseEvents = YES;
+            NSView *v = g_help.contentView; NSBitmapImageRep *rep = [v bitmapImageRepForCachingDisplayInRect:v.bounds];
+            [v cacheDisplayInRect:v.bounds toBitmapImageRep:rep];
+            [[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:arg atomically:YES]; }
+    }
     else if ([verb isEqual:@"cams"]) { for (AVCaptureDevice *d in cameras()) printf("camera: %s  (%s)\n", d.localizedName.UTF8String, d.uniqueID.UTF8String); fflush(stdout); }
     else if ([verb isEqual:@"quit"]) [NSApp terminate:nil];
     [self.view changed];
@@ -757,6 +829,10 @@ static void buildMenus(void) {
     [wm addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
     [wm addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
     winItem.submenu = wm; NSApp.windowsMenu = wm;
+    NSMenuItem *helpItem = [bar addItemWithTitle:@"" action:nil keyEquivalent:@""];
+    NSMenu *hm = [[NSMenu alloc] initWithTitle:@"Help"];
+    [hm addItemWithTitle:@"NT-Toaster Help" action:@selector(showHelp:) keyEquivalent:@"?"];
+    helpItem.submenu = hm; NSApp.helpMenu = hm;
     NSApp.mainMenu = bar;
 }
 
