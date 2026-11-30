@@ -5,9 +5,14 @@ party page G, at slow, medium and fast. They are the real Switcher's control fie
 played into NT-Toaster's model of the original card, the same as NT-Toaster, its OBS plug-in and its web version.
 Everything is inside one file, `NT-Toaster Wipes.aex` (49 MB, Windows x64).
 
+`README.txt` is the guide for users, the read-me of the download (NT-Toaster-Wipes-*-AfterEffects-win-x64.zip, made by
+`work/release/tools/stage_ae.py`, with `install.cmd`, `Make test comp.jsx` and two sample clips). This file is the
+developer's view.
+
 ## Install
 
-Copy the .aex into After Effects' shared plug-in folder (needs an administrator PowerShell) and restart After Effects:
+`install.cmd` copies the .aex into After Effects' shared plug-in folder, asking for administrator rights
+(`install.cmd remove` uninstalls). Or by hand, in an administrator PowerShell, then restart After Effects:
 
     Copy-Item "NT-Toaster Wipes.aex" "C:\Program Files\Adobe\Common\Plug-ins\7.0\MediaCore\"
 

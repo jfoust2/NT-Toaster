@@ -31,9 +31,9 @@ extern "C" {
 }
 
 #define MAJOR_VERSION 0
-#define MINOR_VERSION 1
+#define MINOR_VERSION 2
 #define BUG_VERSION 0
-#define STAGE_VERSION PF_Stage_DEVELOP
+#define STAGE_VERSION PF_Stage_RELEASE
 #define BUILD_VERSION 1
 #define IDR_SCRIPTS 101
 
@@ -72,8 +72,8 @@ static int open_pack(void) {
 }
 
 static PF_Err About(PF_InData *in_data, PF_OutData *out_data) {
-    PF_SPRINTF(out_data->return_msg, "NT-Toaster Wipes %d.%d\rThe Video Toaster 2.0 transitions, played by NT-Toaster's model of the original card.\r%d effects. GPL-3.0-or-later.\rhttps://github.com/jfoust2/NT-Toaster",
-               MAJOR_VERSION, MINOR_VERSION, tw_count());
+    PF_SPRINTF(out_data->return_msg, "NT-Toaster Wipes %d.%d.%d\rThe Video Toaster 2.0 transitions, played by NT-Toaster's model of the original card.\r%d effects. GPL-3.0-or-later.\rhttps://github.com/jfoust2/NT-Toaster",
+               MAJOR_VERSION, MINOR_VERSION, BUG_VERSION, tw_count());
     return PF_Err_NONE;
 }
 
