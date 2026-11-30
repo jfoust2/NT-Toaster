@@ -55,13 +55,7 @@ def main():
     js = open(out, encoding='utf-8').read()
     js = js.replace('nt-toaster.wasm', 'nt-toaster.wasm?v=' + h(os.path.join(DIST, 'nt-toaster.wasm')))
     open(out, 'w', encoding='utf-8', newline='\n').write(js)
-    open(os.path.join(DIST, '_headers'), 'w', newline='\n').write(
-        # Cloudflare joins the headers of every rule that matches, so each folder rule detaches (!) the page-wide one;
-        # the lists (index.json) change in place and keep a short time, while the files they name carry a hash
-        '/*\n  Cache-Control: public, max-age=3600\n'
-        + ''.join('/%s/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n%s'
-                  '/%s/index.json\n  ! Cache-Control\n  Cache-Control: public, max-age=300\n'
-                  % (d, '  Access-Control-Allow-Origin: *\n' if d == 'media' else '', d) for d in ('scripts', 'assets', 'media')))
+    # (the caching rules, _headers, are written by site.py for the whole site)
     for f in ('nt-toaster.js', 'nt-toaster.wasm'):
         print('%-16s %8d bytes' % (f, os.path.getsize(os.path.join(DIST, f))))
 

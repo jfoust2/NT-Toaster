@@ -14,10 +14,14 @@ canvases, the `<video>` inputs, Web Audio and the fetches.
 
 Emscripten is taken from `C:\claude\toaster\work\emsdk` (or `--emcc`). `pack.py` keeps scripts already packed.
 
-Run locally: `python -m http.server` in `dist/`, open http://localhost:8000/ (file:// cannot fetch the wasm).
-Deploy: `npx wrangler deploy` (from `web/`, after `npx wrangler login` once) puts `dist/` on Cloudflare as static assets
-(`wrangler.jsonc`; free plan: no file over 25 MB, `_headers` sets the caching) at https://videotoaster.app/ and www.
-`deploy.sh` copies the same `dist/` to the older copy at terak.net/toaster. If the clips move to R2,
+The site: `python site.py` assembles `public/` from the text pages in `pages/` (Markdown: `index.md` is the home page,
+`download.md` is /download/; `page.html` is the frame, `pages.css` the look, `img/` the pictures) and the Switcher, `dist/`
+copied to `public/switcher/`, with `_headers` for Cloudflare's caching and `.htaccess` for Apache.
+
+Run locally: `python -m http.server` in `public/`, open http://localhost:8000/ (file:// cannot fetch the wasm).
+Deploy: `npx wrangler deploy` (from `web/`, after `npx wrangler login` once) puts `public/` on Cloudflare as static assets
+(`wrangler.jsonc`; free plan: no file over 25 MB) at https://videotoaster.app/ and www.
+`deploy.sh` copies the same `public/` to the older copy at terak.net/toaster. If the clips move to R2,
 change the URLs in `media/index.json` and serve them with `Access-Control-Allow-Origin`, or the page cannot read their pixels.
 
 ## Packed recordings

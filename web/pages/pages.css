@@ -1,0 +1,37 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The text pages of the site: the Switcher's dark grey, its amber and its red/green tally colours */
+:root {
+  --bg: #161618; --panel: #232326; --fg: #d8d8dc; --dim: #8a8a90; --rule: #3a3a3f;
+  --amber: #ecd450; --green: #78dc78; --red: #e04848; --link: #ecd450;
+}
+:root[data-theme="light"] { --bg: #f4f4f2; --panel: #e6e6e3; --fg: #1d1d1f; --dim: #5d5d63; --rule: #cfcfcb; --amber: #8a6d00; --link: #7a5c00; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) { --bg: #f4f4f2; --panel: #e6e6e3; --fg: #1d1d1f; --dim: #5d5d63; --rule: #cfcfcb; --amber: #8a6d00; --link: #7a5c00; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 -apple-system, "Segoe UI", system-ui, sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px;
+         max-width: 880px; margin: 0 auto; padding: 16px; border-bottom: 1px solid var(--rule); }
+header .home { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: var(--fg); text-decoration: none; }
+header .home img { border-radius: 5px; }
+nav { display: flex; gap: 20px; }
+nav a { color: var(--dim); text-decoration: none; font-weight: 600; }
+nav a:hover { color: var(--fg); }
+main { max-width: 880px; margin: 0 auto; padding: 8px 16px 40px; }
+h1 { font-size: clamp(30px, 6vw, 44px); line-height: 1.15; margin: 32px 0 16px; letter-spacing: -0.01em; }
+h2 { font-size: 24px; margin: 40px 0 8px; color: var(--amber); }
+h3 { font-size: 19px; margin: 28px 0 6px; }
+p, ul { margin: 0 0 16px; }
+ul { padding-left: 22px; }
+li { margin-bottom: 8px; }
+a { color: var(--link); }
+code { font: 0.9em ui-monospace, Consolas, monospace; background: var(--panel); padding: 1px 5px; border-radius: 4px; }
+img { max-width: 100%; height: auto; }
+main > p > img, main img.shot { display: block; border-radius: 10px; border: 1px solid var(--rule); margin: 8px 0 24px; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
+.button { display: inline-block; padding: 12px 22px; border-radius: 10px; background: var(--amber); color: #161618;
+          font-weight: 700; text-decoration: none; }
+.button:hover { filter: brightness(1.08); }
+.button.quiet { background: transparent; color: var(--fg); border: 1px solid var(--rule); }
+footer { max-width: 880px; margin: 0 auto; padding: 20px 16px 40px; border-top: 1px solid var(--rule); color: var(--dim); font-size: 14px; }
