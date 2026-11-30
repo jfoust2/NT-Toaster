@@ -21,7 +21,7 @@ copied to `public/switcher/`, with `_headers` for Cloudflare's caching and `.hta
 Run locally: `python -m http.server` in `public/`, open http://localhost:8000/ (file:// cannot fetch the wasm).
 Deploy: `npx wrangler deploy` (from `web/`, after `npx wrangler login` once) puts `public/` on Cloudflare as static assets
 (`wrangler.jsonc`; free plan: no file over 25 MB) at https://videotoaster.app/ and www.
-`deploy.sh` copies the same `public/` to the older copy at terak.net/toaster. If the clips move to R2,
+The test copy at terak.net/toaster is retired: since 2026-11-30 it redirects (301, path kept) to videotoaster.app. If the clips move to R2,
 change the URLs in `media/index.json` and serve them with `Access-Control-Allow-Origin`, or the page cannot read their pixels.
 
 ## Packed recordings

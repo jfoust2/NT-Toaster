@@ -2,7 +2,7 @@
 """Assemble the whole web site in web/public/: the text pages from pages/*.md at the top, and the browser Switcher
 (the built dist/: build.py, pack.py, media.py) under switcher/.
 
-    python site.py              then from web/:  npx wrangler deploy   (videotoaster.app)   or   sh deploy.sh   (terak.net/toaster)
+    python site.py              then from web/:  npx wrangler deploy   (videotoaster.app)
 
 pages/index.md becomes the home page, pages/NAME.md becomes NAME/index.html (so its address is /NAME/). A page starts
 with 'title:' and 'description:' lines, then Markdown: # headings, paragraphs, - lists, **bold**, *italic*, `code`,
@@ -70,7 +70,7 @@ def main():
     s = s.replace('<link rel="icon" href="data:,">', '<link rel="icon" type="image/png" href="../img/favicon.png">\n<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">')
     open(sw, 'w', encoding='utf-8', newline='\n').write(s)
     shutil.copytree(os.path.join(PAGES, 'img'), os.path.join(OUT, 'img'))
-    # the Apache rules (terak.net) cover the whole site; Cloudflare skips them (.assetsignore) and uses _headers instead
+    # the Apache rules (for an Apache host, as the retired terak.net copy was) cover the whole site; Cloudflare skips them (.assetsignore) and uses _headers instead
     shutil.copy(os.path.join(DIST, '.htaccess'), OUT)
     open(os.path.join(OUT, '.assetsignore'), 'w', newline='\n').write('.htaccess\n.assetsignore\n')
     shutil.copy(os.path.join(PAGES, 'pages.css'), OUT)
