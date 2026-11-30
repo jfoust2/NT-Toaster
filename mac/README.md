@@ -22,6 +22,19 @@ the `.dmg` (notarytool profile `nt-notary`) and staples the ticket to it.
   `errSecInternalComponent`.
 - `package.sh` alone makes an unsigned `.dmg`, which needs "Open Anyway" in Privacy & Security on the first launch.
 
+## The El Capitan edition
+
+For older Intel Macs, Mac OS X 10.11 El Capitan to macOS 13 Ventura. Today's Xcode cannot build for 10.11, so this
+edition is built on such a Mac with its own Xcode (8 on 10.11), from the same `main.m` (`NT_LEGACY`: an NSTimer
+clock, file types by name, no newer APIs; `-Wpartial-availability` warns about any).
+
+    LEGACY=1 mac/build.sh        on the old Mac: mac/build-legacy/NT-Toaster.app (Intel, minimum 10.11)
+    LEGACY=1 mac/sign.sh         on the signing Mac, with that app copied into mac/build-legacy/:
+                                 build-legacy/NT-Toaster-ElCapitan.dmg, signed and notarized
+
+The disk images are HFS+, which El Capitan opens (it cannot read APFS). On a 2008 iMac (Core 2 Duo) it runs at
+about 58 of the 59.94 fields a second with four inputs playing.
+
 ## Use
 
 - **Panel**: click as on the Amiga. Drag the T-bar. Ctrl-click or right-click the F tab for page G, and DV1/DV2 to load a framestore.

@@ -12,6 +12,11 @@ Applications. It is signed and notarized by Apple, and the demo clips and frames
 
 <p><a class="button" href="https://github.com/jfoust2/NT-Toaster/releases/latest">NT-Toaster for Mac (.dmg)</a></p>
 
+For older Intel Macs, from Mac OS X 10.11 El Capitan to macOS 13 Ventura, there is an edition of its own. It runs
+on Macs as old as a 2008 iMac.
+
+<p><a class="button quiet" href="https://github.com/jfoust2/NT-Toaster/releases/latest">NT-Toaster for older Macs (.dmg)</a></p>
+
 ## NT-Toaster for Windows
 
 For 64-bit Windows 10 and 11. Unzip it anywhere and run `nt-toaster.exe`. It takes cameras, capture cards, video
