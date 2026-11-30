@@ -17,7 +17,8 @@ USE
 - The rows of buttons: OVERLAY, PROGRAM, PREVIEW sources (inputs 1-4, the two framestores DV1
   and DV2, background).
 - Click an input picture at the bottom to put it on Preview; click it again to TAKE it to Program.
-- Right-click an input picture to show a different clip, a framestore, or any movie file of yours.
+- Right-click an input picture to show a different clip, a framestore, a camera, or any movie or
+  picture file of yours; or drop a movie or picture file on it. The inputs are remembered for next time.
 - Right-click DV1 or DV2 on the panel to load a different framestore picture.
 - Right-click the F tab for the hidden page G: the NewTek 40th anniversary party wipes.
 

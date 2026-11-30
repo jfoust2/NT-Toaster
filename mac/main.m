@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // NT-Toaster for the Mac: the web version's engine (web/engine/web_engine.c over libtoastercard and shell/panel.c)
-// in an AppKit window. The Switcher screen, Preview and Program, four inputs (clips through AVFoundation, or
-// framestores as stills), the effect recordings from the web build's dist/ folder, which the app carries inside it.
+// in an AppKit window. The Switcher screen, Preview and Program, four inputs (the demo clips, movie files and cameras
+// through AVFoundation, pictures through ImageIO, framestores as stills; remembered between launches), the effect
+// recordings from the web build's dist/ folder, which the app carries inside it.
 #import <Cocoa/Cocoa.h>
 #import <AVFoundation/AVFoundation.h>
 #import <Accelerate/Accelerate.h>
 #import <QuartzCore/QuartzCore.h>
+#import <ImageIO/ImageIO.h>
 /* The legacy build (build.sh with LEGACY=1: Intel, Mac OS X 10.11 to macOS 13, built with an old Xcode) uses the older
    equivalents of what came in later systems: a timer for the screen clock, file types by name in the open panel. */
 #if __MAC_OS_X_VERSION_MIN_REQUIRED < 140000
@@ -81,6 +83,7 @@ static const double FIELD_HZ = 59.94;
 #define BASE_H (GAP + CROP_H + GAP + TILE_H + STATUS_H)
 
 static NSString *g_dist;
+static BOOL g_testing;              /* --at test actions given: start from the demo clips and remember nothing */
 static NSString *distPath(NSString *rel) { return [g_dist stringByAppendingPathComponent:rel]; }
 static NSData *distData(NSString *rel) { return [NSData dataWithContentsOfFile:distPath(rel)]; }
 static id distJSON(NSString *rel) { NSData *d = distData(rel); return d ? [NSJSONSerialization JSONObjectWithData:d options:0 error:nil] : nil; }
@@ -98,21 +101,58 @@ static rect_t fitRect(int w, int h) {
     int dw = (int)lround(PW * a / raster); return (rect_t){ (PW - dw) >> 1, 0, dw, PH };
 }
 
-@interface Input : NSObject
+/* A picture file by its name: anything the system counts as an image (PNG, JPEG, HEIC, TIFF, GIF ...). */
+static BOOL isPicture(NSString *path) {
+    NSString *ext = path.pathExtension.lowercaseString;
+    if (!ext.length) return NO;
+#ifdef NT_LEGACY
+    CFStringRef uti = UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension, (__bridge CFStringRef)ext, NULL);
+    BOOL r = uti && UTTypeConformsTo(uti, kUTTypeImage);
+    if (uti) CFRelease(uti);
+    return r;
+#else
+    UTType *t = [UTType typeWithFilenameExtension:ext];
+    return t && [t conformsToType:UTTypeImage];
+#endif
+}
+
+/* The cameras and capture devices an input can show. */
+static NSArray<AVCaptureDevice *> *cameras(void) {
+#ifdef NT_LEGACY
+    return [[AVCaptureDevice devicesWithMediaType:AVMediaTypeVideo] arrayByAddingObjectsFromArray:[AVCaptureDevice devicesWithMediaType:AVMediaTypeMuxed]];
+#else
+    return [AVCaptureDeviceDiscoverySession discoverySessionWithDeviceTypes:@[ AVCaptureDeviceTypeBuiltInWideAngleCamera, AVCaptureDeviceTypeExternal,
+        AVCaptureDeviceTypeContinuityCamera ] mediaType:nil position:AVCaptureDevicePositionUnspecified].devices;
+#endif
+}
+
+@interface Input : NSObject <AVCaptureVideoDataOutputSampleBufferDelegate>
 @property int n;
 @property (copy) NSString *name;
+@property (copy) NSDictionary *source;     /* what it shows, as remembered: kind clip|fs|file|camera, and name, path or id */
 @property (strong) AVPlayer *player;
 @property (strong) AVPlayerItemVideoOutput *output;
 @property (strong) id endObserver;
+@property (strong) AVCaptureSession *session;
+@property (strong) AVCaptureVideoDataOutput *capture;
 @end
 @implementation Input {
     rect_t _fit; uint8_t *_tmp; size_t _tmpSize;
-    BOOL _sized;                    /* the output delivers frames at the fitted size already (the decoder scales) */
+    BOOL _sized;                    /* the output delivers frames at the fitted size already (the decoder or camera scales) */
+    CVPixelBufferRef _latest;       /* the camera's newest frame, handed over from the capture queue */
+    dispatch_queue_t _queue;
 }
 - (void)blank { tc_rgba *p = we_input(self.n); for (size_t i = 0; i < (size_t)PW * PH; i++) p[i] = 0xFF000000u; _fit = (rect_t){ 0, 0, 0, 0 }; }
 - (void)stop {
     if (self.endObserver) [[NSNotificationCenter defaultCenter] removeObserver:self.endObserver];
     [self.player pause]; self.player = nil; self.output = nil; self.endObserver = nil;
+    if (self.session) {
+        [self.capture setSampleBufferDelegate:nil queue:NULL];
+        AVCaptureSession *s = self.session;
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ [s stopRunning]; });
+        self.session = nil; self.capture = nil;
+    }
+    @synchronized (self) { if (_latest) CVPixelBufferRelease(_latest); _latest = NULL; }
 }
 - (void)showClip:(NSString *)file name:(NSString *)name {
     [self stop]; [self blank]; self.name = name; _sized = NO;
@@ -128,6 +168,59 @@ static rect_t fitRect(int w, int h) {
         queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) { [pl seekToTime:kCMTimeZero]; [pl play]; }];
     [self.player play];
 }
+/* A picture, at the input's fitted size (photos turned upright by their orientation tag). */
+- (BOOL)showPicture:(NSString *)file {
+    CGImageSourceRef src = CGImageSourceCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:file], NULL);
+    if (!src) return NO;
+    NSDictionary *opt = @{ (id)kCGImageSourceCreateThumbnailFromImageAlways: @YES, (id)kCGImageSourceCreateThumbnailWithTransform: @YES,
+                           (id)kCGImageSourceThumbnailMaxPixelSize: @(PW * 2) };
+    CGImageRef im = CGImageSourceGetCount(src) > 0 ? CGImageSourceCreateThumbnailAtIndex(src, 0, (__bridge CFDictionaryRef)opt) : NULL;
+    CFRelease(src);
+    if (!im) return NO;
+    [self stop]; [self blank]; self.name = file.lastPathComponent;
+    rect_t r = fitRect((int)CGImageGetWidth(im), (int)CGImageGetHeight(im));
+    tc_rgba *at = we_input(self.n) + (size_t)r.y * PW + r.x;
+    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef c = CGBitmapContextCreate(at, r.w, r.h, 8, PW * 4, cs, kCGImageAlphaNoneSkipLast | kCGBitmapByteOrderDefault);
+    CGColorSpaceRelease(cs);
+    if (c) {
+        CGContextSetInterpolationQuality(c, kCGInterpolationHigh);
+        CGContextDrawImage(c, CGRectMake(0, 0, r.w, r.h), im);     /* over the black the blank left: a transparent picture shows on black */
+        CGContextRelease(c);
+    }
+    CGImageRelease(im);
+    for (int y = 0; y < r.h; y++) for (int x = 0; x < r.w; x++) ((uint8_t *)&at[(size_t)y * PW + x])[3] = 0xFF;
+    return c != NULL;
+}
+/* A camera or capture device: its frames arrive on a queue of their own, and the newest is fed at the next tick. */
+- (BOOL)showCamera:(AVCaptureDevice *)dev {
+    AVCaptureDeviceInput *di = [AVCaptureDeviceInput deviceInputWithDevice:dev error:NULL];
+    if (!di) return NO;
+    AVCaptureSession *s = [AVCaptureSession new];
+    if (![s canAddInput:di]) return NO;
+    [s addInput:di];
+    AVCaptureVideoDataOutput *o = [AVCaptureVideoDataOutput new];
+    o.videoSettings = @{ (id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA) };
+    o.alwaysDiscardsLateVideoFrames = YES;
+    if (![s canAddOutput:o]) return NO;
+    [s addOutput:o];
+    [self stop]; [self blank]; self.name = dev.localizedName; _sized = NO;
+    if (!_queue) _queue = dispatch_queue_create("nt-toaster.camera", DISPATCH_QUEUE_SERIAL);
+    [o setSampleBufferDelegate:self queue:_queue];
+    self.session = s; self.capture = o;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ [s startRunning]; });
+    return YES;
+}
+- (void)captureOutput:(AVCaptureOutput *)o didOutputSampleBuffer:(CMSampleBufferRef)sb fromConnection:(AVCaptureConnection *)c {
+    CVPixelBufferRef pb = CMSampleBufferGetImageBuffer(sb);
+    if (!pb) return;
+    CVPixelBufferRetain(pb);
+    @synchronized (self) {
+        if (o != self.capture) { CVPixelBufferRelease(pb); return; }      /* a frame from a camera this input no longer shows */
+        if (_latest) CVPixelBufferRelease(_latest);
+        _latest = pb;
+    }
+}
 - (BOOL)showFramestore:(NSString *)rel name:(NSString *)name {
     int n = inflateAsset(rel);
     const tc_rgba *pic = n > 0 ? we_fs_decode(we_inflated(), (size_t)n) : NULL;
@@ -136,12 +229,16 @@ static rect_t fitRect(int w, int h) {
     memcpy(we_input(self.n), pic, (size_t)PW * PH * 4);
     return YES;
 }
-/* The clip's newest frame into the engine's input picture; YES when there was one. */
+/* The clip's or camera's newest frame into the engine's input picture; YES when there was one. */
 - (BOOL)feed {
-    if (!self.output) return NO;
-    CMTime t = [self.output itemTimeForHostTime:CACurrentMediaTime()];
-    if (![self.output hasNewPixelBufferForItemTime:t]) return NO;
-    CVPixelBufferRef pb = [self.output copyPixelBufferForItemTime:t itemTimeForDisplay:NULL];
+    CVPixelBufferRef pb = NULL;
+    if (self.output) {
+        CMTime t = [self.output itemTimeForHostTime:CACurrentMediaTime()];
+        if (![self.output hasNewPixelBufferForItemTime:t]) return NO;
+        pb = [self.output copyPixelBufferForItemTime:t itemTimeForDisplay:NULL];
+    } else if (self.session) {
+        @synchronized (self) { pb = _latest; _latest = NULL; }
+    }
     if (!pb) return NO;
     CVPixelBufferLockBaseAddress(pb, kCVPixelBufferLock_ReadOnly);
     int w = (int)CVPixelBufferGetWidth(pb), h = (int)CVPixelBufferGetHeight(pb);
@@ -161,12 +258,14 @@ static rect_t fitRect(int w, int h) {
     }
     CVPixelBufferUnlockBaseAddress(pb, kCVPixelBufferLock_ReadOnly);
     CVPixelBufferRelease(pb);
-    if (!_sized && (w != r.w || h != r.h)) {   /* from now on the decoder delivers the fitted size: no scaling here */
+    if (!_sized && (w != r.w || h != r.h)) {   /* from now on the decoder (or the camera) delivers the fitted size: no scaling here */
         NSDictionary *attrs = @{ (id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA),
                                  (id)kCVPixelBufferWidthKey: @(r.w), (id)kCVPixelBufferHeightKey: @(r.h) };
-        AVPlayerItemVideoOutput *o = [[AVPlayerItemVideoOutput alloc] initWithPixelBufferAttributes:attrs];
-        AVPlayerItem *item = self.player.currentItem;
-        [item addOutput:o]; [item removeOutput:self.output]; self.output = o;
+        if (self.output) {
+            AVPlayerItemVideoOutput *o = [[AVPlayerItemVideoOutput alloc] initWithPixelBufferAttributes:attrs];
+            AVPlayerItem *item = self.player.currentItem;
+            [item addOutput:o]; [item removeOutput:self.output]; self.output = o;
+        } else self.capture.videoSettings = attrs;
     }
     _sized = YES;
     return YES;
@@ -197,6 +296,11 @@ static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRe
     double _last, _acc;
     BOOL _dragging; int _pressKind, _pressX, _pressY, _pressKey; BOOL _pressing;
     NSTrackingArea *_track;
+    int _dropTile;                  /* the tile a file is being dragged over, or -1 */
+}
+- (instancetype)initWithFrame:(NSRect)r {
+    if ((self = [super initWithFrame:r])) { _dropTile = -1; [self registerForDraggedTypes:@[ @"public.file-url" ]]; }
+    return self;
 }
 - (BOOL)isFlipped { return YES; }
 - (BOOL)acceptsFirstResponder { return YES; }
@@ -290,6 +394,7 @@ static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRe
         if (!_tiles[i]) _tiles[i] = imageOf(we_input(i), PW, PH);
         [self drawImage:_tiles[i] in:r ctx:c];
         [self frame:r color:mainBus == i + 1 ? red : prevBus == i + 1 ? green : grey width:mainBus == i + 1 || prevBus == i + 1 ? 3 : 1.5];
+        if (_dropTile == i) [self frame:NSInsetRect(r, 3, 3) color:NSColor.whiteColor width:3];
         NSString *name = [NSString stringWithFormat:@"%d  %@", i + 1, self.inputs[i].name ?: @"(nothing)"];
         NSRect lr = NSMakeRect(r.origin.x, NSMaxY(r) - ls * 1.9, r.size.width, ls * 1.9);
         [[NSColor colorWithWhite:0 alpha:0.55] setFill]; NSRectFillUsingOperation(lr, NSCompositingOperationSourceOver);
@@ -311,7 +416,8 @@ static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRe
     *x = (int)lround(fx); *y = (int)lround(fy); if (yf) *yf = fy;
     return NSPointInRect(p, r);
 }
-- (int)tileAt:(NSEvent *)e { NSPoint p = [self convertPoint:e.locationInWindow fromView:nil]; for (int i = 0; i < 4; i++) if (NSPointInRect(p, [self tileRect:i])) return i; return -1; }
+- (int)tileAtWindowPoint:(NSPoint)w { NSPoint p = [self convertPoint:w fromView:nil]; for (int i = 0; i < 4; i++) if (NSPointInRect(p, [self tileRect:i])) return i; return -1; }
+- (int)tileAt:(NSEvent *)e { return [self tileAtWindowPoint:e.locationInWindow]; }
 - (void)mouseDown:(NSEvent *)e {
     int x, y; double yf;
     BOOL ctrl = (e.modifierFlags & NSEventModifierFlagControl) != 0;
@@ -360,28 +466,111 @@ static void replaceImage(CGImageRef *slot, CGImageRef im) { if (*slot) CGImageRe
         NSMenuItem *it = [m addItemWithTitle:[@"Framestore " stringByAppendingString:f[@"label"] ?: f[@"name"]] action:@selector(chooseSource:) keyEquivalent:@""];
         it.target = self; it.representedObject = @{ @"n": @(t), @"fs": f };
     }
+    NSArray *cams = cameras();
+    if (cams.count) {
+        [m addItem:NSMenuItem.separatorItem];
+        for (AVCaptureDevice *d in cams) {
+            NSMenuItem *it = [m addItemWithTitle:[@"Camera: " stringByAppendingString:d.localizedName] action:@selector(chooseCamera:) keyEquivalent:@""];
+            it.target = self; it.representedObject = @{ @"n": @(t), @"id": d.uniqueID };
+        }
+    }
     [m addItem:NSMenuItem.separatorItem];
-    NSMenuItem *open = [m addItemWithTitle:@"A movie file…" action:@selector(chooseFile:) keyEquivalent:@""]; open.target = self; open.tag = t;
+    NSMenuItem *open = [m addItemWithTitle:@"A movie or picture file…" action:@selector(chooseFile:) keyEquivalent:@""]; open.target = self; open.tag = t;
     [NSMenu popUpContextMenu:m withEvent:e forView:self];
 }
-- (void)chooseSource:(NSMenuItem *)it {
-    NSDictionary *o = it.representedObject; Input *in = self.inputs[[o[@"n"] intValue]];
-    if (o[@"clip"]) [in showClip:distPath([o[@"clip"][@"url"] componentsSeparatedByString:@"?"][0]) name:o[@"clip"][@"name"]];
-    else [in showFramestore:[@"assets/" stringByAppendingString:o[@"fs"][@"file"]] name:o[@"fs"][@"label"] ?: o[@"fs"][@"name"]];
+/* Show a source on input t: { kind: clip, name } a demo clip, { kind: fs, name } a framestore by its label,
+   { kind: file, path } a movie or picture of the user's, { kind: camera, id, name } a capture device. NO if it is not there. */
+- (BOOL)show:(NSDictionary *)s on:(int)t {
+    Input *in = self.inputs[t]; NSString *k = s[@"kind"]; BOOL ok = NO;
+    if ([k isEqual:@"clip"]) {
+        for (NSDictionary *c in self.clips) if ([c[@"name"] isEqual:s[@"name"]]) { [in showClip:distPath([c[@"url"] componentsSeparatedByString:@"?"][0]) name:c[@"name"]]; ok = YES; break; }
+    } else if ([k isEqual:@"fs"]) {
+        for (NSDictionary *f in self.framestores) if ([(f[@"label"] ?: f[@"name"]) isEqual:s[@"name"]]) { ok = [in showFramestore:[@"assets/" stringByAppendingString:f[@"file"]] name:s[@"name"]]; break; }
+    } else if ([k isEqual:@"file"] && [s[@"path"] isKindOfClass:NSString.class]) {
+        NSString *p = s[@"path"]; BOOL dir = NO;
+        if ([NSFileManager.defaultManager fileExistsAtPath:p isDirectory:&dir] && !dir) {
+            if (isPicture(p)) ok = [in showPicture:p];
+            else { [in showClip:p name:p.lastPathComponent]; ok = YES; }
+        }
+    } else if ([k isEqual:@"camera"] && [s[@"id"] isKindOfClass:NSString.class]) {
+        AVCaptureDevice *d = [AVCaptureDevice deviceWithUniqueID:s[@"id"]];
+        if (d) ok = [in showCamera:d];
+    }
+    if (ok) in.source = s;
+    return ok;
+}
+/* The inputs' sources, kept for the next launch (not in the --at test runs, which always start from the demo clips). */
+- (void)remember {
+    if (g_testing) return;
+    NSMutableArray *a = [NSMutableArray array];
+    for (Input *in in self.inputs) [a addObject:in.source ?: @{}];
+    [NSUserDefaults.standardUserDefaults setObject:a forKey:@"inputs"];
+}
+- (void)use:(NSDictionary *)s on:(int)t {
+    if ([self show:s on:t]) [self remember]; else NSBeep();
     [self changedInputs];
+}
+- (void)chooseSource:(NSMenuItem *)it {
+    NSDictionary *o = it.representedObject; int t = [o[@"n"] intValue];
+    if (o[@"clip"]) [self use:@{ @"kind": @"clip", @"name": o[@"clip"][@"name"] } on:t];
+    else [self use:@{ @"kind": @"fs", @"name": o[@"fs"][@"label"] ?: o[@"fs"][@"name"] } on:t];
+}
+- (void)chooseCamera:(NSMenuItem *)it {
+    NSDictionary *o = it.representedObject; AVCaptureDevice *d = [AVCaptureDevice deviceWithUniqueID:o[@"id"]];
+    if (d) [self camera:d on:[o[@"n"] intValue]]; else NSBeep();
+}
+/* A camera needs the user's permission once (System Settings, Privacy & Security, Camera). */
+- (void)camera:(AVCaptureDevice *)d on:(int)t {
+#ifndef NT_LEGACY
+    AVAuthorizationStatus st = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
+    if (st == AVAuthorizationStatusNotDetermined) {
+        [AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo completionHandler:^(BOOL granted) {
+            dispatch_async(dispatch_get_main_queue(), ^{ if (granted) [self camera:d on:t]; else [self cameraRefused]; });
+        }];
+        return;
+    }
+    if (st != AVAuthorizationStatusAuthorized) { [self cameraRefused]; return; }
+#endif
+    [self use:@{ @"kind": @"camera", @"id": d.uniqueID, @"name": d.localizedName } on:t];
+}
+- (void)cameraRefused {
+    NSAlert *a = [NSAlert new]; a.messageText = @"NT-Toaster may not use the camera";
+    a.informativeText = @"To allow it, turn on NT-Toaster in System Settings, Privacy & Security, Camera.";
+    [a beginSheetModalForWindow:self.window completionHandler:nil];
 }
 - (void)chooseFile:(NSMenuItem *)it {
     NSOpenPanel *p = [NSOpenPanel openPanel];
 #ifdef NT_LEGACY
-    p.allowedFileTypes = @[ @"public.movie" ];
+    p.allowedFileTypes = @[ @"public.movie", @"public.image" ];
 #else
-    p.allowedContentTypes = @[ UTTypeMovie ];
+    p.allowedContentTypes = @[ UTTypeMovie, UTTypeImage ];
 #endif
-    Input *in = self.inputs[it.tag];
+    int t = (int)it.tag;
     [p beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
-        if (r != NSModalResponseOK) return;
-        [in showClip:p.URL.path name:p.URL.lastPathComponent]; [self changedInputs];
+        if (r == NSModalResponseOK) [self use:@{ @"kind": @"file", @"path": p.URL.path } on:t];
     }];
+}
+
+/* ---- a movie or picture file dropped on an input tile */
+- (NSURL *)dropURL:(id<NSDraggingInfo>)info {
+    NSArray *u = [info.draggingPasteboard readObjectsForClasses:@[ NSURL.class ] options:@{ NSPasteboardURLReadingFileURLsOnlyKey: @YES }];
+    return u.firstObject;
+}
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)info { return [self draggingUpdated:info]; }
+- (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)info {
+    int t = [self dropURL:info] ? [self tileAtWindowPoint:info.draggingLocation] : -1;
+    if (t != _dropTile) { _dropTile = t; self.needsDisplay = YES; }
+    return t >= 0 ? NSDragOperationCopy : NSDragOperationNone;
+}
+- (void)draggingExited:(id<NSDraggingInfo>)info { _dropTile = -1; self.needsDisplay = YES; }
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)info {
+    int t = [self tileAtWindowPoint:info.draggingLocation]; NSURL *u = [self dropURL:info];
+    _dropTile = -1; self.needsDisplay = YES;
+    if (t < 0 || !u) return NO;
+    BOOL ok = [self show:@{ @"kind": @"file", @"path": u.path } on:t];
+    if (ok) [self remember];
+    [self changedInputs];
+    return ok;
 }
 - (void)changedInputs { for (int i = 0; i < 4; i++) replaceImage(&_tiles[i], NULL); self.needsDisplay = YES; }
 - (void)panelMenu:(int)kind arg:(int)arg event:(NSEvent *)e {
@@ -470,13 +659,21 @@ static NSMutableArray *g_actions;
     NSMutableArray *ins = [NSMutableArray array];
     for (int i = 0; i < 4; i++) { Input *in = [Input new]; in.n = i; [in blank]; [ins addObject:in]; }
     v.inputs = ins; v.framestores = fss; v.clips = media[@"clips"] ?: @[]; v.soundOn = YES;
-    // what the inputs show at start: media/index.json's "start" (a clip by name or a framestore by label), else the first four clips
+    // what the inputs show at start: what they showed last time, if it is still there; else media/index.json's "start"
+    // (a clip by name or a framestore by label), else the first four clips. A camera opens only if it was allowed
+    // before: no permission question at start.
     NSMutableArray *plan = [NSMutableArray array];
-    if (media[@"start"]) [plan addObjectsFromArray:media[@"start"]]; else for (NSDictionary *c in v.clips) [plan addObject:@{ @"clip": c[@"name"] }];
-    for (int i = 0; i < 4 && i < (int)plan.count; i++) {
-        NSDictionary *s = plan[i];
-        for (NSDictionary *c in v.clips) if ([c[@"name"] isEqual:s[@"clip"]]) [ins[i] showClip:distPath([c[@"url"] componentsSeparatedByString:@"?"][0]) name:c[@"name"]];
-        for (NSDictionary *f in fss) if ([(f[@"label"] ?: f[@"name"]) isEqual:s[@"fs"]]) [ins[i] showFramestore:[@"assets/" stringByAppendingString:f[@"file"]] name:s[@"fs"]];
+    if (media[@"start"]) for (NSDictionary *s in media[@"start"]) [plan addObject:s[@"clip"] ? @{ @"kind": @"clip", @"name": s[@"clip"] } : @{ @"kind": @"fs", @"name": s[@"fs"] ?: @"" }];
+    else for (NSDictionary *c in v.clips) [plan addObject:@{ @"kind": @"clip", @"name": c[@"name"] }];
+    NSArray *kept = g_testing ? nil : [NSUserDefaults.standardUserDefaults arrayForKey:@"inputs"];
+    BOOL camOK = YES;
+#ifndef NT_LEGACY
+    camOK = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo] == AVAuthorizationStatusAuthorized;
+#endif
+    for (int i = 0; i < 4; i++) {
+        NSDictionary *k = i < (int)kept.count && [kept[i] isKindOfClass:NSDictionary.class] ? kept[i] : nil;
+        if (k && (![k[@"kind"] isEqual:@"camera"] || camOK) && [v show:k on:i]) continue;
+        if (i < (int)plan.count) [v show:plan[i] on:i];
     }
     we_field();
 
@@ -563,6 +760,7 @@ int main(int argc, const char **argv) {
         g_actions = [NSMutableArray array];
         for (int i = 1; i < argc; i++)
             if (!strcmp(argv[i], "--at") && i + 2 < argc) { [g_actions addObject:@[ @(atof(argv[i + 1])), @(argv[i + 2]) ]]; i += 2; }
+        g_testing = g_actions.count > 0;
         NSApplication *app = NSApplication.sharedApplication;
         app.activationPolicy = NSApplicationActivationPolicyRegular;
         buildMenus();

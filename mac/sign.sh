@@ -16,7 +16,7 @@ id=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Appl
 [ -n "$id" ] || { echo "No Developer ID Application certificate in the keychain (Xcode > Settings > Accounts > Manage Certificates)."; exit 1; }
 echo "Signing with: $id"
 # the hardened runtime and a secure timestamp are what notarization requires
-codesign --force --options runtime --timestamp --sign "$id" "$app"
+codesign --force --options runtime --timestamp --entitlements "$here/NT-Toaster.entitlements" --sign "$id" "$app"
 codesign --verify --strict --verbose=2 "$app"
 bash "$here/package.sh"
 dmg=$b/$name.dmg

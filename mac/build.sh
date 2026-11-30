@@ -22,7 +22,7 @@ done
 clang -fobjc-arc $CFLAGS $WARN -c "$here/main.m" -o "$obj/main.o"
 clang $CFLAGS -o "$app/Contents/MacOS/NT-Toaster" "$obj"/*.o \
     -framework Cocoa -framework AVFoundation -framework CoreMedia -framework CoreVideo -framework QuartzCore \
-    -framework Accelerate $FW_UTI -lm
+    -framework Accelerate -framework ImageIO $FW_UTI -lm
 cp "$here/Info.plist" "$app/Contents/"
 if [ -n "$LEGACY" ]; then      # no asset catalog in the legacy app: the .icns alone, and the older minimum system
     /usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion $MINOS" -c "Delete :CFBundleIconName" "$app/Contents/Info.plist"

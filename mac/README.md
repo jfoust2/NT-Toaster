@@ -38,7 +38,7 @@ about 58 of the 59.94 fields a second with four inputs playing.
 ## Use
 
 - **Panel**: click as on the Amiga. Drag the T-bar. Ctrl-click or right-click the F tab for page G, and DV1/DV2 to load a framestore.
-- **Inputs**: click = Preview, click again = TAKE. Right-click or Ctrl-click = choose a clip, a framestore or a movie file.
+- **Inputs**: click = Preview, click again = TAKE. Right-click or Ctrl-click = choose a clip, a framestore, a camera or a movie or picture file; or drop a file on it. The choices are remembered.
 - **Keys** (as the Windows shell): 1-6 Program, Q W E R T Y Preview, B/N background, Return TAKE, Space AUTO,
   S M F speed, Z FREEZE, PgUp/PgDn pages, A sound.
 - Sound follows the transition, as on the web.
