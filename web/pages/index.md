@@ -31,7 +31,7 @@ framestores into DV1 and DV2, and freeze a frame. Page G holds new wipes made fo
 
 - **In your browser**, on a computer, an iPad or a phone held sideways: [the Switcher](switcher/). Use your camera,
   your own videos and pictures, or the clips that come with it.
-- **On a Mac** (Apple Silicon): a signed app with the clips and framestores built in.
+- **On a Mac** (Apple Silicon or Intel, macOS 14 or later): a signed app with the clips and framestores built in.
 - **On Windows**: live cameras and capture cards on the inputs, the Toaster 2.0 and 3.1 effect sets, NDI output and
   remote control with the Toaster's own ARexx commands.
 - **In OBS Studio**: a Video Toaster source that switches between your other OBS sources, with the Switcher as a dock.

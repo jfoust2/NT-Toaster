@@ -1,7 +1,7 @@
 # NT-Toaster for the Mac
 
 The web version's engine (`web/engine/web_engine.c` over `libtoastercard` and `shell/panel.c`) in a native AppKit
-window: the Toaster 2.0 Switcher screen, Preview over Program, and four inputs underneath. Apple Silicon, macOS 14 or later.
+window: the Toaster 2.0 Switcher screen, Preview over Program, and four inputs underneath. Universal (Apple Silicon and Intel), macOS 14 or later.
 
 ## Build
 

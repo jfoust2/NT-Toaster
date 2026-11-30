@@ -4,12 +4,12 @@ NT-Toaster for the Mac
 The 1990 NewTek Video Toaster's Switcher, recreated in software: the Toaster 2.0 screen, its
 effects as recorded from the real card, four video inputs, Program and Preview.
 
-Needs an Apple Silicon Mac (M1 or later) with macOS 14 or later.
+Needs macOS 14 (Sonoma) or later, on an Apple Silicon or Intel Mac.
 
 INSTALL
 Drag NT-Toaster to the Applications folder.
 
-It is signed by Syndesis Corporation and notarized by Apple, so it opens like any other app.
+It was made by John Foust, signed by Syndesis Corporation, and notarized by Apple, so it opens like any other app.
 
 USE
 - Click an effect to choose it; click it again (or AUTO, or Space) to run it.

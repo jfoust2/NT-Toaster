@@ -7,7 +7,7 @@ All of these are free. The files are on GitHub, beside the source code they were
 
 ## NT-Toaster for Mac
 
-For Macs with Apple Silicon (M1 or later), macOS 14 or later. A disk image: open it and drag NT-Toaster to
+For Macs with macOS 14 (Sonoma) or later, Apple Silicon or Intel. A disk image: open it and drag NT-Toaster to
 Applications. It is signed and notarized by Apple, and the demo clips and framestores are inside.
 
 <p><a class="button" href="https://github.com/jfoust2/NT-Toaster/releases/latest">NT-Toaster for Mac (.dmg)</a></p>
