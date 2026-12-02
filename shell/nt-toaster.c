@@ -2264,7 +2264,12 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
         strcpy(g_in[n].src, init_in[n]);
     }
     set_card(start_gen);
-    for (int k = 0; k < 2; k++) if (g_dvfile[k][0]) fs_load_file(k, g_dvfile[k], 0);   /* the framestores from last time, or --dv1 / --dv2 */
+    for (int k = 0; k < 2; k++) if (g_dvfile[k][0]) {   /* the framestores from last time, or --dv1 / --dv2; a relative path (the release's
+                                                           nt-toaster.ini: framestores\020.FS.Vermeer) is from the data folder */
+        const char *f = g_dvfile[k]; char full[MAX_PATH];
+        if (!(isalpha((unsigned char)f[0]) && f[1] == ':') && f[0] != '\\' && f[0] != '/') { _snprintf(full, sizeof full, "%s\\%s", g_dataroot, f); f = full; }
+        fs_load_file(k, f, 0);
+    }
     if (!g_ncells && g_selftest <= 0) MessageBoxA(NULL, "The grid file was not found (run mkassets.py): the grid will be empty.", "NT-Toaster", MB_OK);
     { BITMAPINFO bi; memset(&bi, 0, sizeof bi); bi.bmiHeader.biSize = sizeof bi.bmiHeader; bi.bmiHeader.biWidth = PANEL_W; bi.bmiHeader.biHeight = -PANEL_H;
       bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
@@ -2335,6 +2340,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show) {
                     if (o) {
                         fprintf(o, "card %s  fields %u frames %u seconds %.2f  main %d preview %d  stage %d\n", g_gen ? "4000" : "original", g_fields, g_frames, t, g_main, g_prev, stage);
                         for (int n = 0; n < 4; n++) fprintf(o, "input %d: %s  video frames %u, sound bytes %llu, gain %.2f  %s\n", n + 1, g_in[n].src, g_in[n].serial, g_in[n].abytes, g_gain[n], g_in[n].note);
+                        fprintf(o, "DV1: %s  DV2: %s\n", g_fsname[0][0] ? g_fsname[0] : "(empty)", g_fsname[1][0] ? g_fsname[1] : "(empty)");
                         fprintf(o, "mixer: %llu sample frames written to the sound device, peak level seen %.3f\n", g_audio_played, peak_seen);
                         fprintf(o, "recording: %u frames to %s; %llu sound bytes queued, %llu sent (%.2f s)\n", rec_frames, rec_file, g_rec.abytes, g_rec.asent, (double)g_rec.asent / 192000.0);
                         fprintf(o, "stream: %u frames to %s; %llu sound bytes sent\n", strm_frames, g_stream.target, g_stream.asent);
